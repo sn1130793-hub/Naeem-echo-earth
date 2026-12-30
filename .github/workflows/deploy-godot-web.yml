@@ -21,7 +21,7 @@ jobs:
   build-web:
     runs-on: ubuntu-latest
     container:
-      image: barichello/godot-ci:4.3
+      image: barichello/godot-ci:4.8
     steps:
       - uses: actions/checkout@v4
       - name: Import project
