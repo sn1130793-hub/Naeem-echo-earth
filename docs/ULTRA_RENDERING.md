@@ -1,37 +1,22 @@
-# Ultra rendering and cross-platform graphics plan
+# ECHO EARTH rendering implementation notes
 
-## Pipeline decision
-Use **URP** for the shared Android + Windows game. HDRP is not the shared target because it is not suitable for the Android build. A PC-only HDRP experiment can be maintained later if the project splits its rendering pipeline.
+## Current committed building blocks
+- `Unity_Source/EchoQualitySettings.cs`: scalable Android and PC quality tiers.
+- `Unity_Source/EchoWorldLighting.cs`: HDRI skybox slot, ambient lighting, linear fog, soft directional shadows and realtime reflection-probe refresh.
+- `Unity_Source/IconHudBinder.cs`: icon-first status HUD binding.
+- `Kaggle/ECHO_EARTH_GPU_SETUP.ipynb`: CUDA verification and procedural PBR starter texture generation.
 
-## Feature implementation matrix
+## Unity scene setup
+1. Create a Unity LTS project with URP installed and add scripts under `Assets/EchoEarth/Scripts/`.
+2. Assign a licensed HDRI skybox material, directional sun and Reflection Probe to `EchoWorldLighting`.
+3. Bake lightmaps for static city geometry. Use soft shadow maps and device-specific shadow distance.
+4. Import Kaggle PBR maps. Use BaseColor as Albedo, convert Roughness to Smoothness (`smoothness = 1 - roughness`), and set Normal texture type to Normal Map.
+5. Planar reflections and true volumetric fog require URP renderer features/shaders; they are not provided by the bootstrap script and must be profiled carefully on Android.
+6. Add LOD Groups, GPU instancing, occlusion culling, baked lighting and ASTC texture compression for Android.
 
-| Feature | Windows Ultra | Android |
-|---|---|---|
-| PBR materials | Full metallic/roughness maps, high texture resolution | Compressed maps, reduced resolution |
-| Soft shadows | High-resolution cascaded main-light shadows | Short distance, lower resolution |
-| HDRI | Skybox/cubemap plus reflection probes | Baked environment lighting and probes |
-| Planar reflections | Selected water/mirror surfaces only | Prefer reflection probes or cubemap |
-| Volumetric fog | URP-compatible volumetric solution/custom renderer feature, profile GPU cost | Height fog / layered particle fog |
-| Particles | GPU-friendly VFX/particles with collision budgets | Reduced count, simpler shaders |
-| Color grading | URP Volume: Tonemapping, Color Adjustments, White Balance, Bloom | Same artistic grade with lower-cost overrides |
+## Quality targets
+- PC Ultra: 4 cascades, high/very-high shadows, reflection probes, higher LOD bias and volumetric effects on capable hardware.
+- Android: scalable shadow distance, baked lighting, reflection probes disabled on lower tiers, ASTC textures and a 30/60 FPS cap based on device.
 
-## URP setup
-1. Install the Universal RP package using Package Manager.
-2. Create separate URP Pipeline Assets: Android Low, Android Medium, Android High, PC High and PC Ultra.
-3. Assign the correct assets in Project Settings > Graphics and Quality.
-4. Set the main directional light to use soft shadows on PC; use short-distance shadows on mobile.
-5. Create a Global Volume and add Tonemapping (ACES), Color Adjustments, White Balance and restrained Bloom.
-6. Use an HDRI/cubemap skybox and Reflection Probes. Bake static environment lighting where possible.
-7. Add planar reflections only to a small number of visible surfaces. They are expensive and should be disabled on mobile.
-8. URP does not provide the same built-in volumetric-fog workflow as HDRP. For the shared game, use a URP-compatible solution and a cheaper height-fog/particle fallback on Android.
-9. Use Particle Systems for dust, rain, muzzle flashes, sparks and smoke; cap particle counts per quality tier.
-10. Profile GPU time, CPU time, memory and thermal behavior on real target devices.
-
-## Quality controller
-Add `Unity_Source/EchoQualitySettings.cs` to a bootstrap GameObject. It applies conservative runtime limits based on the selected tier. Also configure the matching URP Pipeline Asset in the Editor: runtime QualitySettings alone cannot change every URP renderer feature or volume override.
-
-## Art direction
-Aim for grounded, cinematic survival visuals: physically plausible roughness, restrained saturation, cool ambient shadows, warm practical lights, readable silhouettes and fog that improves depth without hiding enemies or navigation cues.
-
-## Performance rule
-Ultra is a PC preset, not a universal default. Android must remain playable under sustained load; test thermal throttling and battery use. Planar reflections, volumetrics, high-resolution shadows and dense particles must be independently scalable.
+## Important limitations
+This repository is not yet a complete Unity project. HDRI files, character rigs, animation clips, production textures, URP renderer assets, planar-reflection feature and volumetric-fog shader are not all included. A finished PC/Android game requires those assets, scenes, packages, integration and device testing.
