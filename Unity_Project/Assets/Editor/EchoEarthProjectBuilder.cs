@@ -3,6 +3,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
+using EchoEarth;
 
 public static class EchoEarthProjectBuilder
 {
@@ -27,8 +28,14 @@ public static class EchoEarthProjectBuilder
         player.AddComponent<SurvivorHealth>();
         player.AddComponent<InventorySystem>();
         player.AddComponent<PCInputProvider>();
-        player.AddComponent<InputRouter>();
-        player.AddComponent<SurvivorMotor>();
+        var router = player.AddComponent<InputRouter>();
+        var routerSO = new SerializedObject(router);
+        routerSO.FindProperty("pc").objectReferenceValue = player.GetComponent<PCInputProvider>();
+        routerSO.ApplyModifiedPropertiesWithoutUndo();
+        var motor = player.AddComponent<SurvivorMotor>();
+        var motorSO = new SerializedObject(motor);
+        motorSO.FindProperty("input").objectReferenceValue = router;
+        motorSO.ApplyModifiedPropertiesWithoutUndo();
         player.GetComponent<Renderer>().sharedMaterial = MakeMaterial("Survivor_Prototype", new Color(.18f,.28f,.24f), .65f);
 
         var cam = Camera.main;
