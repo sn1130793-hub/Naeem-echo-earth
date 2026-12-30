@@ -1,0 +1,24 @@
+name: Godot project check
+
+on:
+  push:
+    paths:
+      - "Godot_Project/**"
+      - ".github/workflows/godot-check.yml"
+  pull_request:
+    paths:
+      - "Godot_Project/**"
+      - ".github/workflows/godot-check.yml"
+  workflow_dispatch:
+
+jobs:
+  headless-check:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and parse project
+        run: godot --headless --path Godot_Project --editor --quit
+      - name: Launch main scene headlessly
+        run: godot --headless --path Godot_Project --quit-after 8
