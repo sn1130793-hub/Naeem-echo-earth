@@ -1,0 +1,56 @@
+name: Deploy ECHO EARTH Godot Web Game
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Godot_Project/**"
+      - ".github/workflows/deploy-godot-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: godot-pages
+  cancel-in-progress: true
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import project
+        run: godot --headless --path Godot_Project --editor --quit
+      - name: Export web game
+        run: |
+          mkdir -p dist/web
+          godot --headless --path Godot_Project --export-release "Web" dist/web/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echo-earth-web-pages
+          path: dist/web/
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build-web
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: echo-earth-web-pages
+          path: site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
