@@ -8,6 +8,8 @@ signal killed
 @export var attack_range := 1.65
 @export var attack_damage := 10.0
 @export var attack_cooldown := 1.15
+@export var avoidance_distance := 2.8
+@export var separation_radius := 1.35
 
 var health := 100.0
 var attack_timer := 0.0
@@ -21,11 +23,15 @@ var hit_flash := 0.0
 var base_material: StandardMaterial3D
 var body_material: StandardMaterial3D
 var flash_material: StandardMaterial3D
+var steering_side := 1.0
+var stuck_timer := 0.0
+var last_position := Vector3.ZERO
 
 func _ready() -> void:
     health = max_health
     target = get_tree().get_first_node_in_group("player") as Node3D
     add_to_group("zombies")
+    last_position = global_position
     _build_zombie_visual()
 
 func _build_zombie_visual() -> void:
@@ -92,28 +98,81 @@ func _physics_process(delta: float) -> void:
     if not is_instance_valid(target):
         target = get_tree().get_first_node_in_group("player") as Node3D
         return
+
     var offset := target.global_position - global_position
-    offset.y = 0
+    offset.y = 0.0
     var distance := offset.length()
     if distance > attack_range:
-        var direction := offset.normalized()
-        velocity.x = direction.x * move_speed
-        velocity.z = direction.z * move_speed
-        if direction.length() > 0.1:
-            look_at(global_position + direction, Vector3.UP)
+        var desired := offset.normalized()
+        var steer := _avoid_obstacles(desired)
+        steer += _separation_force() * 0.85
+        steer.y = 0.0
+        steer = steer.normalized()
+        velocity.x = move_toward(velocity.x, steer.x * move_speed, move_speed * 5.0 * delta)
+        velocity.z = move_toward(velocity.z, steer.z * move_speed, move_speed * 5.0 * delta)
+        if steer.length() > 0.1:
+            look_at(global_position + steer, Vector3.UP)
     else:
         velocity.x = move_toward(velocity.x, 0.0, move_speed * 5.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, move_speed * 5.0 * delta)
         if attack_timer <= 0.0 and target.has_method("apply_damage"):
             target.apply_damage(attack_damage)
             attack_timer = attack_cooldown
+
+    if global_position.distance_to(last_position) < 0.035 and distance > attack_range + 0.5:
+        stuck_timer += delta
+        if stuck_timer > 0.7:
+            steering_side *= -1.0
+            stuck_timer = 0.0
+    else:
+        stuck_timer = 0.0
+    last_position = global_position
+
     if not is_on_floor():
         velocity.y -= gravity * delta
     else:
         velocity.y = -0.4
     move_and_slide()
 
+func _avoid_obstacles(desired: Vector3) -> Vector3:
+    var space := get_world_3d().direct_space_state
+    var origin := global_position + Vector3.UP * 0.8
+    var directions: Array[Vector3] = [
+        desired,
+        (desired + Vector3(desired.z, 0.0, -desired.x) * 0.72 * steering_side).normalized(),
+        (desired - Vector3(desired.z, 0.0, -desired.x) * 0.72 * steering_side).normalized()
+    ]
+    var weights := [1.0, 0.78, 0.62]
+    var best_direction := desired
+    var best_score := -INF
+    for i in range(directions.size()):
+        var direction: Vector3 = directions[i]
+        var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * avoidance_distance)
+        query.exclude = [get_rid()]
+        query.collision_mask = 1
+        var hit := space.intersect_ray(query)
+        var clearance := avoidance_distance if hit.is_empty() else origin.distance_to(hit.position)
+        var score: float = weights[i] * 2.0 + clearance / avoidance_distance
+        if score > best_score:
+            best_score = score
+            best_direction = direction
+    return best_direction
+
+func _separation_force() -> Vector3:
+    var force := Vector3.ZERO
+    for other in get_tree().get_nodes_in_group("zombies"):
+        if other == self or not is_instance_valid(other):
+            continue
+        var away: Vector3 = global_position - other.global_position
+        away.y = 0.0
+        var distance := away.length()
+        if distance > 0.01 and distance < separation_radius:
+            force += away.normalized() * (1.0 - distance / separation_radius)
+    return force
+
 func take_damage(amount: float) -> void:
+    if amount <= 0.0:
+        return
     health -= amount
     hit_flash = 0.12
     if health <= 0.0:
