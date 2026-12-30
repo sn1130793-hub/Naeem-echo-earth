@@ -1,0 +1,51 @@
+name: ECHO EARTH - Auto Package
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required source files
+        shell: bash
+        run: |
+          set -e
+          test -f README.md
+          test -f Unity_Source/EchoQualitySettings.cs
+          test -f Unity_Source/EchoWorldLighting.cs
+          test -f Unity_Source/IconHudBinder.cs
+          test -f Kaggle/ECHO_EARTH_GPU_SETUP.ipynb
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("Kaggle/ECHO_EARTH_GPU_SETUP.ipynb")
+          json.loads(p.read_text(encoding="utf-8"))
+          print("Kaggle notebook JSON: OK")
+          for p in Path("Unity_Source").glob("*.cs"):
+              text = p.read_text(encoding="utf-8")
+              if text.count("{") != text.count("}"):
+                  raise SystemExit(f"Unbalanced braces: {p}")
+              print(f"Source check: {p}")
+          PY
+
+      - name: Create source bundle
+        run: |
+          mkdir -p dist
+          zip -r dist/ECHO_EARTH_SOURCE.zip README.md Unity_Source docs Kaggle
+          sha256sum dist/ECHO_EARTH_SOURCE.zip > dist/SHA256SUMS.txt
+
+      - name: Upload source bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-EARTH-SOURCE
+          path: dist/
+          retention-days: 14
