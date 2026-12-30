@@ -173,6 +173,8 @@ func _add_building(at: Vector3, dimensions: Vector3) -> void:
     var building := StaticBody3D.new()
     building.position = at
     building.collision_layer = 1
+    building.add_to_group("city_buildings")
+    building.set_meta("dimensions", dimensions)
     var shape_node := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = dimensions
@@ -209,9 +211,8 @@ func _spawn_loot() -> void:
         pickup.loot_type = EchoLoot.LootType.AMMO if i % 2 == 0 else EchoLoot.LootType.MEDKIT
         pickup.amount = 36 if i % 2 == 0 else 25
         add_child(pickup)
-        var angle := rng.randf_range(0.0, TAU)
-        var distance := rng.randf_range(7.0, 22.0)
-        pickup.global_position = Vector3(cos(angle) * distance, 0.25, sin(angle) * distance)
+        var spawn_point := _find_open_spawn(7.0, 22.0)
+        pickup.global_position = Vector3(spawn_point.x, 0.25, spawn_point.z)
 
 func _spawn_wave() -> void:
     var amount := mini(40, 5 + (wave - 1) * 2)
@@ -221,10 +222,28 @@ func _spawn_wave() -> void:
         zombie.max_health = 90.0 + wave * 8.0
         zombie.attack_damage = 8.0 + wave * 0.7
         add_child(zombie)
-        var angle := rng.randf_range(0.0, TAU)
-        var distance := rng.randf_range(22.0, 38.0)
-        zombie.global_position = Vector3(cos(angle) * distance, 1.0, sin(angle) * distance)
+        var spawn_point := _find_open_spawn(22.0, 38.0)
+        zombie.global_position = Vector3(spawn_point.x, 1.0, spawn_point.z)
         zombie.killed.connect(_on_zombie_killed)
+
+func _find_open_spawn(min_distance: float, max_distance: float) -> Vector3:
+    for attempt in range(48):
+        var angle := rng.randf_range(0.0, TAU)
+        var distance := rng.randf_range(min_distance, max_distance)
+        var candidate := Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+        var blocked := false
+        for building in get_tree().get_nodes_in_group("city_buildings"):
+            var dimensions: Vector3 = building.get_meta("dimensions")
+            var half_width := dimensions.x * 0.5 + 1.6
+            var half_depth := dimensions.z * 0.5 + 1.6
+            if absf(candidate.x - building.global_position.x) < half_width and absf(candidate.z - building.global_position.z) < half_depth:
+                blocked = true
+                break
+        if not blocked:
+            return candidate
+    var fallback_angle := rng.randf_range(0.0, TAU)
+    var fallback_distance := max_distance
+    return Vector3(cos(fallback_angle) * fallback_distance, 0.0, sin(fallback_angle) * fallback_distance)
 
 func _on_zombie_killed() -> void:
     kills += 1
