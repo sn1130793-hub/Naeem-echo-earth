@@ -27,6 +27,7 @@ func _ready() -> void:
     player.health_changed.connect(_on_health_changed)
     player.ammo_changed.connect(_on_ammo_changed)
     player.died.connect(_on_player_died)
+    hud.restart_requested.connect(_restart_game)
     _spawn_loot()
     _spawn_wave()
 
@@ -187,3 +188,6 @@ func _on_player_died() -> void:
     game_over = true
     if is_instance_valid(hud):
         hud.show_game_over()
+
+func _restart_game() -> void:
+    get_tree().reload_current_scene()
