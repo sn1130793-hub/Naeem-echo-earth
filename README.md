@@ -31,3 +31,12 @@ The uploaded source archive currently contains scripts and a browser prototype, 
 The Unity 2022.3 LTS project scaffold is in [Unity_Project](Unity_Project/README.md). It contains the gameplay scripts, an Editor command to generate a greybox starter scene, and Windows/Android build menu commands. See [project structure](docs/UNITY_PROJECT_STRUCTURE.md), [build pipeline](docs/BUILD_PIPELINE.md), and [asset requirements](docs/ASSET_REQUIREMENTS.md).
 
 **Status:** source scaffold and build tooling are committed. The starter scene is generated inside Unity Editor; no APK/EXE has yet been built or device-tested. Production character models, animation, environment art, full UI and final audio remain to be integrated.
+
+
+## New primary project: Godot 4
+
+ECHO EARTH is now moving to a Godot 4 cross-platform project under [Godot_Project](Godot_Project/README.md). The first playable greybox foundation includes a third-person survivor, mouse/touch look, movement, shooting, chasing zombies, health, waves, procedural city blocks and HUD. The previous Unity scaffold is retained as a legacy archive, not the primary direction.
+
+[Engine and AI workflow decision](docs/ENGINE_DECISION.md) · [Funplay setup](Godot_Project/FUNPLAY_SETUP.md)
+
+**Build status:** Godot project files are committed; runtime execution and Windows/Android exports still require Godot installed and must be tested locally.
