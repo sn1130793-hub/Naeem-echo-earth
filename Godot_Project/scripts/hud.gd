@@ -1,12 +1,15 @@
 extends CanvasLayer
 class_name EchoHUD
 
+signal restart_requested
+
 var status_label: Label
 var help_label: Label
 var ammo_label: Label
 var health_bar: ProgressBar
 var controls: Control
 var message_label: Label
+var game_over_panel: PanelContainer
 
 func _ready() -> void:
     var root := Control.new()
@@ -62,7 +65,31 @@ func set_ammo(magazine: int, reserve: int) -> void:
 
 func show_game_over() -> void:
     if is_instance_valid(message_label):
-        message_label.text = "YOU DIED  —  RESTART THE GAME"
+        message_label.text = "YOU DIED"
+    if is_instance_valid(game_over_panel):
+        return
+    game_over_panel = PanelContainer.new()
+    game_over_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    game_over_panel.position = Vector2(-170, -35)
+    game_over_panel.size = Vector2(340, 170)
+    game_over_panel.custom_minimum_size = Vector2(340, 170)
+    add_child(game_over_panel)
+    var layout := VBoxContainer.new()
+    layout.alignment = BoxContainer.ALIGNMENT_CENTER
+    layout.add_theme_constant_override("separation", 16)
+    game_over_panel.add_child(layout)
+    var title := Label.new()
+    title.text = "SURVIVOR DOWN"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 25)
+    layout.add_child(title)
+    var restart := Button.new()
+    restart.text = "RESTART"
+    restart.custom_minimum_size = Vector2(220, 54)
+    restart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    restart.add_theme_font_size_override("font_size", 22)
+    restart.pressed.connect(func(): restart_requested.emit())
+    layout.add_child(restart)
 
 func _create_touch_controls(root: Control) -> void:
     controls = Control.new()
