@@ -32,7 +32,7 @@ func _setup_inputs() -> void:
     _add_key_action("reload", KEY_R)
     _add_mouse_action("fire", MOUSE_BUTTON_LEFT)
 
-func _add_key_action(action: String, key: Key) -> void:
+func _add_key_action(action: String, key: int) -> void:
     if not InputMap.has_action(action):
         InputMap.add_action(action)
     var event := InputEventKey.new()
@@ -40,7 +40,7 @@ func _add_key_action(action: String, key: Key) -> void:
     if not InputMap.action_get_events(action).any(func(e): return e is InputEventKey and e.physical_keycode == key):
         InputMap.action_add_event(action, event)
 
-func _add_mouse_action(action: String, button: MouseButton) -> void:
+func _add_mouse_action(action: String, button: int) -> void:
     if not InputMap.has_action(action):
         InputMap.add_action(action)
     var event := InputEventMouseButton.new()
