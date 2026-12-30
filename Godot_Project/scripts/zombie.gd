@@ -136,23 +136,30 @@ func _physics_process(delta: float) -> void:
 
 func _avoid_obstacles(desired: Vector3) -> Vector3:
     var space := get_world_3d().direct_space_state
-    var origin := global_position + Vector3.UP * 0.8
+    var side := Vector3(desired.z, 0.0, -desired.x).normalized()
     var directions: Array[Vector3] = [
         desired,
-        (desired + Vector3(desired.z, 0.0, -desired.x) * 0.72 * steering_side).normalized(),
-        (desired - Vector3(desired.z, 0.0, -desired.x) * 0.72 * steering_side).normalized()
+        (desired + side * 0.65).normalized(),
+        (desired - side * 0.65).normalized(),
+        (desired + side * 1.25).normalized(),
+        (desired - side * 1.25).normalized()
     ]
-    var weights := [1.0, 0.78, 0.62]
     var best_direction := desired
     var best_score := -INF
     for i in range(directions.size()):
         var direction: Vector3 = directions[i]
-        var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * avoidance_distance)
-        query.exclude = [get_rid()]
-        query.collision_mask = 1
-        var hit := space.intersect_ray(query)
-        var clearance := avoidance_distance if hit.is_empty() else origin.distance_to(hit.position)
-        var score: float = weights[i] * 2.0 + clearance / avoidance_distance
+        var clearance := avoidance_distance
+        for height in [0.45, 1.15]:
+            var origin := global_position + Vector3.UP * height
+            var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * avoidance_distance)
+            query.exclude = [get_rid()]
+            query.collision_mask = 1
+            var hit := space.intersect_ray(query)
+            if not hit.is_empty():
+                clearance = minf(clearance, origin.distance_to(hit.position))
+        var alignment := direction.dot(desired)
+        var side_preference := direction.dot(side) * steering_side
+        var score := clearance / avoidance_distance * 2.4 + alignment * 1.25 + side_preference * 0.08
         if score > best_score:
             best_score = score
             best_direction = direction
