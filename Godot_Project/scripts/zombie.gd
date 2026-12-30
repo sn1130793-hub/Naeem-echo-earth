@@ -19,6 +19,8 @@ var left_arm: MeshInstance3D
 var right_arm: MeshInstance3D
 var hit_flash := 0.0
 var base_material: StandardMaterial3D
+var body_material: StandardMaterial3D
+var flash_material: StandardMaterial3D
 
 func _ready() -> void:
     health = max_health
@@ -38,6 +40,10 @@ func _build_zombie_visual() -> void:
     skin.roughness = 0.9
     var body := $Body as MeshInstance3D
     body.material_override = torn_cloth
+    body_material = torn_cloth
+    flash_material = StandardMaterial3D.new()
+    flash_material.albedo_color = Color(0.9, 0.8, 0.72)
+    flash_material.roughness = 0.8
     body_visual = body
     _add_capsule("Head", 0.2, 0.38, Vector3(0, 1.03, 0), skin)
     left_arm = _add_capsule("LeftArm", 0.11, 0.72, Vector3(-0.5, 0.28, -0.08), base_material)
@@ -75,17 +81,11 @@ func _process(delta: float) -> void:
     hit_flash = maxf(0.0, hit_flash - delta)
     if is_instance_valid(body_visual):
         body_visual.position.y = sin(anim_time * 7.0) * 0.025
-        body_visual.material_override = _flash_material() if hit_flash > 0.0 else null
+        body_visual.material_override = flash_material if hit_flash > 0.0 else body_material
     if is_instance_valid(left_arm) and is_instance_valid(right_arm):
         var attack_pose := 0.45 if is_instance_valid(target) and global_position.distance_to(target.global_position) < attack_range + 0.4 else 0.0
         left_arm.rotation.x = sin(anim_time * 6.0) * 0.12 - attack_pose
         right_arm.rotation.x = -sin(anim_time * 6.0) * 0.12 - attack_pose
-
-func _flash_material() -> StandardMaterial3D:
-    var flash := StandardMaterial3D.new()
-    flash.albedo_color = Color(0.9, 0.8, 0.72)
-    flash.roughness = 0.8
-    return flash
 
 func _physics_process(delta: float) -> void:
     attack_timer = maxf(0.0, attack_timer - delta)
