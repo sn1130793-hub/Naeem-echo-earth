@@ -91,6 +91,7 @@ func _build_city() -> void:
     ground.add_child(ground_mesh)
     add_child(ground)
     _add_road_markings()
+    _add_street_lights()
 
     for x in range(-4, 5):
         for z in range(-4, 5):
@@ -115,6 +116,54 @@ func _add_road_markings() -> void:
         mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
         stripe.material_override = mat
         add_child(stripe)
+
+
+func _add_street_lights() -> void:
+    var pole_material := StandardMaterial3D.new()
+    pole_material.albedo_color = Color(0.075, 0.085, 0.08)
+    pole_material.metallic = 0.72
+    pole_material.roughness = 0.48
+    var lamp_material := StandardMaterial3D.new()
+    lamp_material.albedo_color = Color(1.0, 0.72, 0.38)
+    lamp_material.emission_enabled = true
+    lamp_material.emission = Color(1.0, 0.42, 0.12)
+    lamp_material.emission_energy_multiplier = 1.8
+
+    for side in [-1.0, 1.0]:
+        for z in [-45.0, -15.0, 15.0, 45.0]:
+            var pole := MeshInstance3D.new()
+            var pole_mesh := CylinderMesh.new()
+            pole_mesh.top_radius = 0.075
+            pole_mesh.bottom_radius = 0.12
+            pole_mesh.height = 5.2
+            pole.mesh = pole_mesh
+            pole.position = Vector3(side * 13.0, 2.55, z)
+            pole.material_override = pole_material
+            add_child(pole)
+
+            var arm := MeshInstance3D.new()
+            var arm_mesh := BoxMesh.new()
+            arm_mesh.size = Vector3(1.35, 0.09, 0.1)
+            arm.mesh = arm_mesh
+            arm.position = Vector3(side * 12.35, 5.05, z)
+            arm.material_override = pole_material
+            add_child(arm)
+
+            var lamp := MeshInstance3D.new()
+            var lamp_mesh := BoxMesh.new()
+            lamp_mesh.size = Vector3(0.62, 0.14, 0.34)
+            lamp.mesh = lamp_mesh
+            lamp.position = Vector3(side * 11.85, 4.98, z)
+            lamp.material_override = lamp_material
+            add_child(lamp)
+
+            var light := OmniLight3D.new()
+            light.light_color = Color(1.0, 0.62, 0.34)
+            light.light_energy = 1.25
+            light.omni_range = 12.0
+            light.shadow_enabled = false
+            light.position = Vector3(side * 11.85, 4.8, z)
+            add_child(light)
 
 func _add_building(at: Vector3, dimensions: Vector3) -> void:
     var building := StaticBody3D.new()
