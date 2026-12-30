@@ -1,0 +1,5 @@
+using UnityEngine;
+public sealed class AbandonedCityBuilder : MonoBehaviour {
+ [SerializeField] int blocks=8; [SerializeField] float spacing=18; [SerializeField] Vector2 buildingHeight=new Vector2(5,18); [SerializeField] Material[] facades;
+ [ContextMenu("Generate City Block")] public void Generate(){for(int x=-blocks/2;x<=blocks/2;x++)for(int z=-blocks/2;z<=blocks/2;z++){if(Mathf.Abs(x)+Mathf.Abs(z)<2)continue;var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name="Ruined_Block";go.transform.SetParent(transform);float h=Random.Range(buildingHeight.x,buildingHeight.y);go.transform.position=new Vector3(x*spacing,h*.5f,z*spacing);go.transform.localScale=new Vector3(Random.Range(7,13),h,Random.Range(7,13));if(facades!=null&&facades.Length>0)go.GetComponent<Renderer>().sharedMaterial=facades[Random.Range(0,facades.Length)];}}
+}
