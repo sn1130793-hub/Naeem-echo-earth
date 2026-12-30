@@ -1,0 +1,1 @@
+Unity project target: Unity 2022.3 LTS, URP. Open this folder as a Unity project, allow package resolution, then run Tools > ECHO EARTH > Build Starter Scene. Android and Windows build profiles must be configured in Unity Editor. This repository currently supplies source/scaffold; it is not a compiled APK/EXE.
