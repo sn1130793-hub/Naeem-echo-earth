@@ -24,6 +24,10 @@ var reload_timer := 0.0
 var camera_pitch := -0.12
 var is_reloading := false
 var is_dead := false
+var visual_time := 0.0
+var muzzle_flash_time := 0.0
+var arm_pivot: Node3D
+var muzzle_light: OmniLight3D
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
@@ -34,6 +38,7 @@ func _ready() -> void:
     reserve_ammo = starting_reserve
     add_to_group("player")
     _setup_inputs()
+    _build_survivor_visual()
     ammo_changed.emit(magazine, reserve_ammo)
     health_changed.emit(health)
     if not OS.has_feature("android"):
@@ -70,6 +75,73 @@ func _add_mouse_action(action: String, button: int) -> void:
     if InputMap.action_get_events(action).is_empty():
         InputMap.action_add_event(action, event)
 
+func _build_survivor_visual() -> void:
+    var jacket := _material(Color(0.16, 0.22, 0.19), 0.88)
+    var trousers := _material(Color(0.12, 0.15, 0.14), 0.92)
+    var skin := _material(Color(0.58, 0.39, 0.27), 0.8)
+    var gear := _material(Color(0.055, 0.07, 0.065), 0.55, 0.35)
+    var body_mesh := $Body as MeshInstance3D
+    body_mesh.material_override = jacket
+    _add_capsule_visual("Head", 0.19, 0.38, Vector3(0, 1.02, 0), skin)
+    _add_capsule_visual("LeftLeg", 0.13, 0.82, Vector3(-0.19, -0.52, 0), trousers)
+    _add_capsule_visual("RightLeg", 0.13, 0.82, Vector3(0.19, -0.52, 0), trousers)
+    _add_capsule_visual("LeftArm", 0.105, 0.72, Vector3(-0.49, 0.23, -0.04), jacket)
+    arm_pivot = Node3D.new()
+    arm_pivot.position = Vector3(0.34, 0.43, -0.18)
+    add_child(arm_pivot)
+    _add_capsule_to(arm_pivot, "RightArm", 0.105, 0.72, Vector3(0.08, -0.12, -0.1), jacket)
+    var pack := MeshInstance3D.new()
+    var pack_mesh := BoxMesh.new()
+    pack_mesh.size = Vector3(0.48, 0.62, 0.22)
+    pack.mesh = pack_mesh
+    pack.position = Vector3(0, 0.05, 0.32)
+    pack.material_override = gear
+    add_child(pack)
+    var rifle := MeshInstance3D.new()
+    var rifle_mesh := BoxMesh.new()
+    rifle_mesh.size = Vector3(0.13, 0.13, 0.95)
+    rifle.mesh = rifle_mesh
+    rifle.position = Vector3(0.08, -0.13, -0.62)
+    rifle.material_override = gear
+    arm_pivot.add_child(rifle)
+    var barrel := MeshInstance3D.new()
+    var barrel_mesh := CylinderMesh.new()
+    barrel_mesh.top_radius = 0.035
+    barrel_mesh.bottom_radius = 0.035
+    barrel_mesh.height = 0.32
+    barrel.mesh = barrel_mesh
+    barrel.rotation.x = PI / 2.0
+    barrel.position = Vector3(0.08, -0.13, -1.2)
+    barrel.material_override = gear
+    arm_pivot.add_child(barrel)
+    muzzle_light = OmniLight3D.new()
+    muzzle_light.light_color = Color(1.0, 0.58, 0.18)
+    muzzle_light.light_energy = 0.0
+    muzzle_light.omni_range = 4.0
+    muzzle_light.position = Vector3(0.08, -0.13, -1.28)
+    arm_pivot.add_child(muzzle_light)
+
+func _material(color: Color, roughness: float, metallic := 0.0) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness
+    material.metallic = metallic
+    return material
+
+func _add_capsule_visual(node_name: String, radius: float, height: float, at: Vector3, material: Material) -> void:
+    _add_capsule_to(self, node_name, radius, height, at, material)
+
+func _add_capsule_to(parent: Node3D, node_name: String, radius: float, height: float, at: Vector3, material: Material) -> void:
+    var mesh_node := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    mesh_node.mesh = mesh
+    mesh_node.name = node_name
+    mesh_node.position = at
+    mesh_node.material_override = material
+    parent.add_child(mesh_node)
+
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         _rotate_camera(event.relative)
@@ -84,6 +156,14 @@ func _rotate_camera(relative: Vector2) -> void:
     rotate_y(-relative.x * mouse_sensitivity)
     camera_pitch = clampf(camera_pitch - relative.y * mouse_sensitivity, -0.85, 0.55)
     camera_pivot.rotation.x = camera_pitch
+
+func _process(delta: float) -> void:
+    visual_time += delta
+    muzzle_flash_time = maxf(0.0, muzzle_flash_time - delta)
+    if is_instance_valid(muzzle_light):
+        muzzle_light.light_energy = 3.5 if muzzle_flash_time > 0.0 else 0.0
+    if is_instance_valid(arm_pivot) and not is_reloading:
+        arm_pivot.rotation.x = lerpf(arm_pivot.rotation.x, 0.0, delta * 8.0)
 
 func _physics_process(delta: float) -> void:
     if is_dead:
@@ -108,6 +188,8 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.y = -0.5
     move_and_slide()
+    if is_instance_valid(arm_pivot) and direction.length() > 0.05:
+        arm_pivot.rotation.x = sin(visual_time * (12.0 if speed == sprint_speed else 8.0)) * 0.035
     if Input.is_action_pressed("fire") and fire_timer <= 0.0 and not is_reloading:
         shoot()
 
@@ -117,6 +199,9 @@ func shoot() -> void:
         return
     fire_timer = fire_rate
     magazine -= 1
+    muzzle_flash_time = 0.055
+    if is_instance_valid(arm_pivot):
+        arm_pivot.rotation.x = -0.045
     ammo_changed.emit(magazine, reserve_ammo)
     var origin := camera.global_position
     var target := origin + -camera.global_transform.basis.z * 100.0
@@ -134,6 +219,8 @@ func reload_weapon() -> void:
         return
     is_reloading = true
     reload_timer = reload_seconds
+    if is_instance_valid(arm_pivot):
+        arm_pivot.rotation.x = -0.65
 
 func _finish_reload() -> void:
     var needed := magazine_size - magazine
@@ -141,6 +228,8 @@ func _finish_reload() -> void:
     magazine += loaded
     reserve_ammo -= loaded
     is_reloading = false
+    if is_instance_valid(arm_pivot):
+        arm_pivot.rotation.x = 0.0
     ammo_changed.emit(magazine, reserve_ammo)
 
 func add_ammo(amount: int) -> void:
