@@ -1,0 +1,3 @@
+# ECHO EARTH build status
+
+This commit adds a Unity gameplay source scaffold alongside the existing browser prototype. It is **not yet a finished commercial game** and has not been compiled into APK/EXE. Realistic humans require licensed character meshes, facial/body textures, skeleton rigs and animation clips; none are fabricated as if present. Next: import licensed assets, wire prefabs/Animator/NavMesh, create scenes, test on target devices, then build Android and Windows.
