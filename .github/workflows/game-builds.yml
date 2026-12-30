@@ -1,0 +1,51 @@
+name: ECHO EARTH - Game Builds
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Godot_Project/**"
+      - ".github/workflows/game-builds.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify project and export presets
+        run: |
+          test -f Godot_Project/project.godot
+          test -f Godot_Project/export_presets.cfg
+          mkdir -p dist/windows dist/web
+
+      - name: Import project
+        run: godot --headless --path Godot_Project --editor --quit
+
+      - name: Export Windows desktop
+        run: godot --headless --path Godot_Project --export-release "Windows Desktop" dist/windows/ECHO_EARTH.exe
+
+      - name: Export Web build
+        run: godot --headless --path Godot_Project --export-release "Web" dist/web/index.html
+
+      - name: Package web build for browser and mobile
+        run: |
+          cd dist/web
+          zip -r ../ECHO_EARTH_WEB.zip .
+
+      - name: Upload playable builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-EARTH-WINDOWS-AND-WEB
+          path: |
+            dist/windows/
+            dist/ECHO_EARTH_WEB.zip
+          if-no-files-found: error
+          retention-days: 14
