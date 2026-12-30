@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: echo-earth-builds
+  cancel-in-progress: true
+
 jobs:
   export:
     runs-on: ubuntu-latest
