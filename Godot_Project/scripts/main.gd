@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const ZOMBIE_SCENE := preload("res://scenes/zombie.tscn")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
+const LOOT_SCRIPT := preload("res://scripts/loot.gd")
 
 var player: EchoPlayer
 var hud: EchoHUD
@@ -10,6 +11,7 @@ var wave := 1
 var kills := 0
 var spawn_clock := 0.0
 var rng := RandomNumberGenerator.new()
+var game_over := false
 
 func _ready() -> void:
     rng.randomize()
@@ -23,15 +25,22 @@ func _ready() -> void:
     add_child(hud_layer)
     hud = hud_layer as EchoHUD
     player.health_changed.connect(_on_health_changed)
+    player.ammo_changed.connect(_on_ammo_changed)
+    player.died.connect(_on_player_died)
+    _spawn_loot()
     _spawn_wave()
 
 func _process(delta: float) -> void:
+    if game_over:
+        return
     if get_tree().get_nodes_in_group("zombies").is_empty():
         spawn_clock += delta
-        if spawn_clock >= 4.0:
+        if spawn_clock >= 5.0:
             spawn_clock = 0.0
             wave += 1
             _spawn_wave()
+            if wave % 2 == 0:
+                _spawn_loot()
     if is_instance_valid(hud) and is_instance_valid(player):
         hud.set_status(player.health, wave, kills)
 
@@ -39,23 +48,28 @@ func _build_environment() -> void:
     var world := WorldEnvironment.new()
     var environment := Environment.new()
     environment.background_mode = Environment.BG_COLOR
-    environment.background_color = Color(0.045, 0.065, 0.06)
+    environment.background_color = Color(0.035, 0.052, 0.055)
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color(0.55, 0.62, 0.58)
-    environment.ambient_light_energy = 0.65
+    environment.ambient_light_color = Color(0.55, 0.62, 0.66)
+    environment.ambient_light_energy = 0.72
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.tonemap_exposure = 1.05
+    environment.glow_enabled = true
+    environment.glow_intensity = 0.28
     world.environment = environment
     add_child(world)
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -32, 0)
-    sun.light_energy = 1.35
+    sun.rotation_degrees = Vector3(-42, -32, 0)
+    sun.light_energy = 1.25
     sun.shadow_enabled = true
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
     add_child(sun)
 
 func _build_city() -> void:
     var ground := StaticBody3D.new()
     ground.name = "Ground"
     ground.position.y = -0.55
+    ground.collision_layer = 1
     var ground_shape := CollisionShape3D.new()
     var floor_box := BoxShape3D.new()
     floor_box.size = Vector3(180, 1, 180)
@@ -66,11 +80,12 @@ func _build_city() -> void:
     plane.size = Vector2(180, 180)
     ground_mesh.mesh = plane
     var ground_mat := StandardMaterial3D.new()
-    ground_mat.albedo_color = Color(0.15, 0.19, 0.16)
+    ground_mat.albedo_color = Color(0.12, 0.15, 0.15)
     ground_mat.roughness = 0.96
     ground_mesh.material_override = ground_mat
     ground.add_child(ground_mesh)
     add_child(ground)
+    _add_road_markings()
 
     for x in range(-4, 5):
         for z in range(-4, 5):
@@ -83,9 +98,23 @@ func _build_city() -> void:
             var depth := rng.randf_range(5.0, 9.0)
             _add_building(Vector3(x * 18.0, height * 0.5, z * 18.0), Vector3(width, height, depth))
 
+func _add_road_markings() -> void:
+    for lane in range(-4, 5):
+        var stripe := MeshInstance3D.new()
+        var mesh := BoxMesh.new()
+        mesh.size = Vector3(0.12, 0.025, 180)
+        stripe.mesh = mesh
+        stripe.position = Vector3(lane * 8.0, -0.035, 0)
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color(0.52, 0.48, 0.32, 0.55)
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        stripe.material_override = mat
+        add_child(stripe)
+
 func _add_building(at: Vector3, dimensions: Vector3) -> void:
     var building := StaticBody3D.new()
     building.position = at
+    building.collision_layer = 1
     var shape_node := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = dimensions
@@ -96,25 +125,61 @@ func _add_building(at: Vector3, dimensions: Vector3) -> void:
     mesh.size = dimensions
     mesh_node.mesh = mesh
     var material := StandardMaterial3D.new()
-    material.albedo_color = Color(rng.randf_range(0.16, 0.3), rng.randf_range(0.18, 0.29), rng.randf_range(0.17, 0.25))
-    material.roughness = 0.9
+    material.albedo_color = Color(rng.randf_range(0.12, 0.24), rng.randf_range(0.15, 0.23), rng.randf_range(0.16, 0.22))
+    material.roughness = 0.86
+    material.metallic = 0.08
     mesh_node.material_override = material
     building.add_child(mesh_node)
+    for floor_index in range(1, int(dimensions.y / 3.0)):
+        var window_band := MeshInstance3D.new()
+        var window_mesh := BoxMesh.new()
+        window_mesh.size = Vector3(dimensions.x * 0.72, 0.55, 0.035)
+        window_band.mesh = window_mesh
+        window_band.position = Vector3(0, -dimensions.y * 0.5 + floor_index * 3.0, -dimensions.z * 0.5 - 0.025)
+        var glass := StandardMaterial3D.new()
+        glass.albedo_color = Color(0.08, 0.19, 0.22)
+        glass.metallic = 0.45
+        glass.roughness = 0.22
+        window_band.material_override = glass
+        building.add_child(window_band)
     add_child(building)
 
+func _spawn_loot() -> void:
+    for i in range(5):
+        var pickup := Area3D.new()
+        pickup.set_script(LOOT_SCRIPT)
+        pickup.loot_type = EchoLoot.LootType.AMMO if i % 2 == 0 else EchoLoot.LootType.MEDKIT
+        pickup.amount = 36 if i % 2 == 0 else 25
+        add_child(pickup)
+        var angle := rng.randf_range(0.0, TAU)
+        var distance := rng.randf_range(7.0, 22.0)
+        pickup.global_position = Vector3(cos(angle) * distance, 0.25, sin(angle) * distance)
+
 func _spawn_wave() -> void:
-    var amount := 5 + (wave - 1) * 2
+    var amount := mini(40, 5 + (wave - 1) * 2)
     for i in range(amount):
         var zombie := ZOMBIE_SCENE.instantiate() as EchoZombie
+        zombie.move_speed = minf(3.4, 2.15 + wave * 0.045)
+        zombie.max_health = 90.0 + wave * 8.0
+        zombie.attack_damage = 8.0 + wave * 0.7
         add_child(zombie)
         var angle := rng.randf_range(0.0, TAU)
-        var distance := rng.randf_range(18.0, 34.0)
+        var distance := rng.randf_range(22.0, 38.0)
         zombie.global_position = Vector3(cos(angle) * distance, 1.0, sin(angle) * distance)
         zombie.killed.connect(_on_zombie_killed)
 
 func _on_zombie_killed() -> void:
     kills += 1
 
-func _on_health_changed(_value: float) -> void:
+func _on_health_changed(value: float) -> void:
     if is_instance_valid(hud):
-        hud.set_status(player.health, wave, kills)
+        hud.set_status(value, wave, kills)
+
+func _on_ammo_changed(magazine: int, reserve: int) -> void:
+    if is_instance_valid(hud):
+        hud.set_ammo(magazine, reserve)
+
+func _on_player_died() -> void:
+    game_over = true
+    if is_instance_valid(hud):
+        hud.show_game_over()
