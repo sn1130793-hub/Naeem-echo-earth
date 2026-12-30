@@ -3,10 +3,20 @@ name: ECHO EARTH - Auto Package
 on:
   push:
     branches: [main]
+    paths:
+      - "Unity_Source/**"
+      - "README.md"
+      - "docs/**"
+      - "Kaggle/**"
+      - ".github/workflows/auto-package.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: echo-earth-source-package
+  cancel-in-progress: true
 
 jobs:
   validate-and-package:
