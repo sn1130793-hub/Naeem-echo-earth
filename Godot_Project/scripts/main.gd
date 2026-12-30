@@ -202,6 +202,21 @@ func _add_building(at: Vector3, dimensions: Vector3) -> void:
         glass.roughness = 0.22
         window_band.material_override = glass
         building.add_child(window_band)
+
+        var rear_window := MeshInstance3D.new()
+        rear_window.mesh = window_mesh
+        rear_window.position = Vector3(0, window_band.position.y, dimensions.z * 0.5 + 0.025)
+        rear_window.material_override = glass
+        building.add_child(rear_window)
+
+        var side_window_mesh := BoxMesh.new()
+        side_window_mesh.size = Vector3(0.035, 0.55, dimensions.z * 0.72)
+        for side in [-1.0, 1.0]:
+            var side_window := MeshInstance3D.new()
+            side_window.mesh = side_window_mesh
+            side_window.position = Vector3(side * (dimensions.x * 0.5 + 0.025), window_band.position.y, 0)
+            side_window.material_override = glass
+            building.add_child(side_window)
     add_child(building)
 
 func _spawn_loot() -> void:
