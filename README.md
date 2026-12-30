@@ -24,3 +24,10 @@ A polished 3D survival experience with a PUBG-inspired third-person camera and i
 
 ## Important
 The uploaded source archive currently contains scripts and a browser prototype, not a complete Unity project. Unity scenes, project settings, packages, character models, animations, textures and audio still need to be added before a Unity build can be produced.
+
+
+## Unity project
+
+The Unity 2022.3 LTS project scaffold is in [Unity_Project](Unity_Project/README.md). It contains the gameplay scripts, an Editor command to generate a greybox starter scene, and Windows/Android build menu commands. See [project structure](docs/UNITY_PROJECT_STRUCTURE.md), [build pipeline](docs/BUILD_PIPELINE.md), and [asset requirements](docs/ASSET_REQUIREMENTS.md).
+
+**Status:** source scaffold and build tooling are committed. The starter scene is generated inside Unity Editor; no APK/EXE has yet been built or device-tested. Production character models, animation, environment art, full UI and final audio remain to be integrated.
