@@ -3,7 +3,10 @@ class_name EchoHUD
 
 var status_label: Label
 var help_label: Label
+var ammo_label: Label
+var health_bar: ProgressBar
 var controls: Control
+var message_label: Label
 
 func _ready() -> void:
     var root := Control.new()
@@ -14,9 +17,33 @@ func _ready() -> void:
     status_label.add_theme_font_size_override("font_size", 22)
     status_label.add_theme_color_override("font_color", Color(0.85, 1.0, 0.88))
     root.add_child(status_label)
+    health_bar = ProgressBar.new()
+    health_bar.position = Vector2(24, 55)
+    health_bar.size = Vector2(230, 16)
+    health_bar.max_value = 100
+    health_bar.show_percentage = false
+    root.add_child(health_bar)
+    ammo_label = Label.new()
+    ammo_label.anchor_left = 1.0
+    ammo_label.anchor_right = 1.0
+    ammo_label.anchor_top = 1.0
+    ammo_label.anchor_bottom = 1.0
+    ammo_label.position = Vector2(-220, -82)
+    ammo_label.size = Vector2(190, 42)
+    ammo_label.add_theme_font_size_override("font_size", 26)
+    ammo_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
+    root.add_child(ammo_label)
+    message_label = Label.new()
+    message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    message_label.position = Vector2(-180, 70)
+    message_label.size = Vector2(360, 60)
+    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    message_label.add_theme_font_size_override("font_size", 28)
+    message_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.25))
+    root.add_child(message_label)
     help_label = Label.new()
-    help_label.position = Vector2(24, 54)
-    help_label.text = "WASD Move  |  SHIFT Sprint  |  Mouse Aim  |  LMB Fire  |  ESC Release Mouse"
+    help_label.position = Vector2(24, 82)
+    help_label.text = "WASD Move | SHIFT Sprint | Mouse Aim | LMB Fire | R Reload | ESC Cursor"
     help_label.add_theme_font_size_override("font_size", 14)
     help_label.add_theme_color_override("font_color", Color(0.8, 0.84, 0.8))
     root.add_child(help_label)
@@ -25,7 +52,17 @@ func _ready() -> void:
 
 func set_status(health: float, wave: int, kills: int) -> void:
     if is_instance_valid(status_label):
-        status_label.text = "ECHO EARTH     HEALTH: %d     WAVE: %d     ELIMINATIONS: %d" % [roundi(health), wave, kills]
+        status_label.text = "ECHO EARTH     WAVE: %d     ELIMINATIONS: %d" % [wave, kills]
+    if is_instance_valid(health_bar):
+        health_bar.value = health
+
+func set_ammo(magazine: int, reserve: int) -> void:
+    if is_instance_valid(ammo_label):
+        ammo_label.text = "%02d  /  %03d" % [magazine, reserve]
+
+func show_game_over() -> void:
+    if is_instance_valid(message_label):
+        message_label.text = "YOU DIED  —  RESTART THE GAME"
 
 func _create_touch_controls(root: Control) -> void:
     controls = Control.new()
@@ -37,6 +74,7 @@ func _create_touch_controls(root: Control) -> void:
     _add_action_button("▼", "move_back", Vector2(113, -70), Vector2(80, 70))
     _add_action_button("SPRINT", "sprint", Vector2(-190, -145), Vector2(100, 70), true)
     _add_action_button("FIRE", "fire", Vector2(-105, -235), Vector2(100, 100), true)
+    _add_action_button("RELOAD", "reload", Vector2(-220, -75), Vector2(100, 60), true)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2, right_side := false) -> void:
     var button := Button.new()
