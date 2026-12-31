@@ -24,6 +24,12 @@ jobs:
       image: barichello/godot-ci:4.8
     steps:
       - uses: actions/checkout@v4
+      - name: Install Godot export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
+          wget -q "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -O /tmp/godot-templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.8.stable/"
       - name: Import project
         run: godot --headless --path Godot_Project --editor --quit
       - name: Export web game
