@@ -96,6 +96,7 @@ func _build_city() -> void:
     add_child(ground)
     _add_road_markings()
     _add_street_lights()
+    _add_wrecked_vehicles()
 
     for x in range(-4, 5):
         for z in range(-4, 5):
@@ -218,6 +219,104 @@ func _add_building(at: Vector3, dimensions: Vector3) -> void:
             side_window.material_override = glass
             building.add_child(side_window)
     add_child(building)
+
+
+func _add_wrecked_vehicles() -> void:
+    var body_materials: Array[StandardMaterial3D] = []
+    for color in [Color(0.16, 0.19, 0.18), Color(0.22, 0.14, 0.10), Color(0.12, 0.16, 0.19)]:
+        var paint := StandardMaterial3D.new()
+        paint.albedo_color = color
+        paint.roughness = 0.82
+        paint.metallic = 0.28
+        body_materials.append(paint)
+
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.055, 0.095, 0.10, 0.72)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.roughness = 0.18
+    glass.metallic = 0.35
+
+    var rubber := StandardMaterial3D.new()
+    rubber.albedo_color = Color(0.025, 0.028, 0.027)
+    rubber.roughness = 0.98
+
+    var locations: Array[Vector3] = [
+        Vector3(-10.0, 0.0, -27.0),
+        Vector3(10.0, 0.0, 27.0),
+        Vector3(-27.0, 0.0, 11.0),
+        Vector3(27.0, 0.0, -14.0),
+        Vector3(-11.0, 0.0, 45.0)
+    ]
+
+    for index in range(locations.size()):
+        var vehicle := Node3D.new()
+        vehicle.name = "AbandonedVehicle_%02d" % (index + 1)
+        vehicle.position = locations[index]
+        vehicle.rotation.y = [0.12, 2.85, -1.42, 1.68, -0.22][index]
+
+        var body := MeshInstance3D.new()
+        var body_mesh := BoxMesh.new()
+        body_mesh.size = Vector3(2.0, 0.68, 4.25)
+        body.mesh = body_mesh
+        body.position = Vector3(0.0, 0.78, 0.0)
+        body.material_override = body_materials[index % body_materials.size()]
+        vehicle.add_child(body)
+
+        var cabin := MeshInstance3D.new()
+        var cabin_mesh := BoxMesh.new()
+        cabin_mesh.size = Vector3(1.72, 0.78, 2.15)
+        cabin.mesh = cabin_mesh
+        cabin.position = Vector3(0.0, 1.48, -0.12)
+        cabin.material_override = body_materials[index % body_materials.size()]
+        vehicle.add_child(cabin)
+
+        var windshield := MeshInstance3D.new()
+        var windshield_mesh := BoxMesh.new()
+        windshield_mesh.size = Vector3(1.56, 0.55, 0.035)
+        windshield.mesh = windshield_mesh
+        windshield.position = Vector3(0.0, 1.48, -1.22)
+        windshield.rotation.x = -0.12
+        windshield.material_override = glass
+        vehicle.add_child(windshield)
+
+        var rear_glass := MeshInstance3D.new()
+        rear_glass.mesh = windshield_mesh
+        rear_glass.position = Vector3(0.0, 1.48, 0.98)
+        rear_glass.rotation.x = 0.12
+        rear_glass.material_override = glass
+        vehicle.add_child(rear_glass)
+
+        for side in [-1.0, 1.0]:
+            var side_glass := MeshInstance3D.new()
+            var side_mesh := BoxMesh.new()
+            side_mesh.size = Vector3(0.035, 0.48, 1.65)
+            side_glass.mesh = side_mesh
+            side_glass.position = Vector3(side * 0.87, 1.5, -0.12)
+            side_glass.material_override = glass
+            vehicle.add_child(side_glass)
+
+            for axle_z in [-1.32, 1.32]:
+                var wheel := MeshInstance3D.new()
+                var wheel_mesh := CylinderMesh.new()
+                wheel_mesh.top_radius = 0.39
+                wheel_mesh.bottom_radius = 0.39
+                wheel_mesh.height = 0.24
+                wheel.mesh = wheel_mesh
+                wheel.rotation.z = PI * 0.5
+                wheel.position = Vector3(side * 1.02, 0.48, axle_z)
+                wheel.material_override = rubber
+                vehicle.add_child(wheel)
+
+        var bumper := MeshInstance3D.new()
+        var bumper_mesh := BoxMesh.new()
+        bumper_mesh.size = Vector3(2.05, 0.16, 0.18)
+        bumper.mesh = bumper_mesh
+        bumper.position = Vector3(0.0, 0.48, -2.12)
+        bumper.material_override = rubber
+        vehicle.add_child(bumper)
+
+        add_child(vehicle)
+
 
 func _spawn_loot() -> void:
     for i in range(5):
