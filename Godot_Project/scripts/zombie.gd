@@ -150,7 +150,7 @@ func _avoid_obstacles(desired: Vector3) -> Vector3:
         var direction: Vector3 = directions[i]
         var clearance := avoidance_distance
         for height in [0.45, 1.15]:
-            var origin := global_position + Vector3.UP * height
+            var origin: Vector3 = global_position + Vector3.UP * height
             var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * avoidance_distance)
             query.exclude = [get_rid()]
             query.collision_mask = 1
