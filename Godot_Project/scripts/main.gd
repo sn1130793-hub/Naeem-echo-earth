@@ -25,6 +25,7 @@ func _ready() -> void:
     add_child(hud_layer)
     hud = hud_layer as EchoHUD
     player.health_changed.connect(_on_health_changed)
+    player.stamina_changed.connect(_on_stamina_changed)
     player.ammo_changed.connect(_on_ammo_changed)
     player.died.connect(_on_player_died)
     hud.restart_requested.connect(_restart_game)
@@ -44,6 +45,7 @@ func _process(delta: float) -> void:
                 _spawn_loot()
     if is_instance_valid(hud) and is_instance_valid(player):
         hud.set_status(player.health, wave, kills)
+        hud.set_stamina(player.stamina, player.max_stamina)
 
 func _build_environment() -> void:
     var world := WorldEnvironment.new()
@@ -377,6 +379,10 @@ func _on_zombie_killed() -> void:
 func _on_health_changed(value: float) -> void:
     if is_instance_valid(hud):
         hud.set_status(value, wave, kills)
+
+func _on_stamina_changed(value: float, maximum: float) -> void:
+    if is_instance_valid(hud):
+        hud.set_stamina(value, maximum)
 
 func _on_ammo_changed(magazine: int, reserve: int) -> void:
     if is_instance_valid(hud):
