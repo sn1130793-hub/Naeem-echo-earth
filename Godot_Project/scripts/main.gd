@@ -254,6 +254,18 @@ func _add_wrecked_vehicles() -> void:
         vehicle.position = locations[index]
         vehicle.rotation.y = [0.12, 2.85, -1.42, 1.68, -0.22][index]
 
+        var vehicle_collision := StaticBody3D.new()
+        vehicle_collision.name = "VehicleCollision"
+        vehicle_collision.collision_layer = 1
+        vehicle_collision.collision_mask = 1
+        var vehicle_shape := CollisionShape3D.new()
+        var vehicle_box := BoxShape3D.new()
+        vehicle_box.size = Vector3(2.05, 1.75, 4.3)
+        vehicle_shape.shape = vehicle_box
+        vehicle_shape.position = Vector3(0.0, 0.88, 0.0)
+        vehicle_collision.add_child(vehicle_shape)
+        vehicle.add_child(vehicle_collision)
+
         var body := MeshInstance3D.new()
         var body_mesh := BoxMesh.new()
         body_mesh.size = Vector3(2.0, 0.68, 4.25)
