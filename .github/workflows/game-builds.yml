@@ -36,14 +36,15 @@ jobs:
           wget -q "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -O /tmp/godot-templates.tpz
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
           cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.8.stable/"
+
       - name: Import project
         run: godot --headless --path Godot_Project --editor --quit
 
       - name: Export Windows desktop
-        run: godot --headless --path Godot_Project --export-release "Windows Desktop" dist/windows/ECHO_EARTH.exe
+        run: godot --headless --path Godot_Project --export-release "Windows Desktop" ../dist/windows/ECHO_EARTH.exe
 
       - name: Export Web build
-        run: godot --headless --path Godot_Project --export-release "Web" dist/web/index.html
+        run: godot --headless --path Godot_Project --export-release "Web" ../dist/web/index.html
 
       - name: Package web build for browser and mobile
         run: |
