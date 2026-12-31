@@ -29,6 +29,7 @@ func _ready() -> void:
     player.ammo_changed.connect(_on_ammo_changed)
     player.died.connect(_on_player_died)
     hud.restart_requested.connect(_restart_game)
+    hud.pause_changed.connect(_on_pause_changed)
     _spawn_loot()
     _spawn_wave()
 
@@ -393,5 +394,13 @@ func _on_player_died() -> void:
     if is_instance_valid(hud):
         hud.show_game_over()
 
+func _on_pause_changed(paused: bool) -> void:
+    get_tree().paused = paused
+    if paused:
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    elif not OS.has_feature("android"):
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func _restart_game() -> void:
+    get_tree().paused = false
     get_tree().reload_current_scene()
