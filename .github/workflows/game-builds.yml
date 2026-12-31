@@ -7,6 +7,8 @@ on:
       - "Godot_Project/**"
       - ".github/workflows/game-builds.yml"
   workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * *"
 
 permissions:
   contents: read
