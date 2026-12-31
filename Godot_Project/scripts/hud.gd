@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name EchoHUD
 
 signal restart_requested
+signal pause_changed(paused: bool)
 
 var status_label: Label
 var help_label: Label
@@ -11,8 +12,11 @@ var stamina_bar: ProgressBar
 var controls: Control
 var message_label: Label
 var game_over_panel: PanelContainer
+var pause_panel: PanelContainer
+var is_paused := false
 
 func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(root)
@@ -58,8 +62,61 @@ func _ready() -> void:
     help_label.add_theme_font_size_override("font_size", 14)
     help_label.add_theme_color_override("font_color", Color(0.8, 0.84, 0.8))
     root.add_child(help_label)
+    var pause_button := Button.new()
+    pause_button.text = "PAUSE"
+    pause_button.anchor_left = 1.0
+    pause_button.anchor_right = 1.0
+    pause_button.position = Vector2(-124, 22)
+    pause_button.size = Vector2(100, 44)
+    pause_button.add_theme_font_size_override("font_size", 18)
+    root.add_child(pause_button)
+    pause_button.pressed.connect(_toggle_pause)
     if DisplayServer.is_touchscreen_available() or OS.has_feature("android"):
         _create_touch_controls(root)
+
+func _toggle_pause() -> void:
+    if is_paused:
+        _set_paused(false)
+        return
+    if is_instance_valid(game_over_panel):
+        return
+    _set_paused(true)
+
+func _set_paused(value: bool) -> void:
+    is_paused = value
+    if value:
+        if not is_instance_valid(pause_panel):
+            pause_panel = PanelContainer.new()
+            pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+            pause_panel.position = Vector2(-170, -105)
+            pause_panel.size = Vector2(340, 210)
+            pause_panel.custom_minimum_size = Vector2(340, 210)
+            add_child(pause_panel)
+            var layout := VBoxContainer.new()
+            layout.alignment = BoxContainer.ALIGNMENT_CENTER
+            layout.add_theme_constant_override("separation", 14)
+            pause_panel.add_child(layout)
+            var title := Label.new()
+            title.text = "GAME PAUSED"
+            title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+            title.add_theme_font_size_override("font_size", 26)
+            layout.add_child(title)
+            var resume := Button.new()
+            resume.text = "RESUME"
+            resume.custom_minimum_size = Vector2(220, 48)
+            resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+            resume.pressed.connect(func(): _set_paused(false))
+            layout.add_child(resume)
+            var restart := Button.new()
+            restart.text = "RESTART"
+            restart.custom_minimum_size = Vector2(220, 48)
+            restart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+            restart.pressed.connect(func(): restart_requested.emit())
+            layout.add_child(restart)
+        pause_panel.show()
+    elif is_instance_valid(pause_panel):
+        pause_panel.hide()
+    pause_changed.emit(is_paused)
 
 func set_status(health: float, wave: int, kills: int) -> void:
     if is_instance_valid(status_label):
