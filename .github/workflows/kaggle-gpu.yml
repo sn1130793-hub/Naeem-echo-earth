@@ -1,0 +1,62 @@
+name: Kaggle GPU (T4 x2)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-kaggle-notebook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+
+      - name: Authenticate with Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          if [ -z "$KAGGLE_API_TOKEN" ]; then
+            echo "::error::Add KAGGLE_API_TOKEN in GitHub repository Actions secrets."
+            exit 1
+          fi
+          echo "Kaggle API token is available."
+
+      - name: Pull existing ECHO EARTH Kaggle notebook
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          mkdir -p kaggle-kernel output
+          kaggle kernels pull subhnaeem/notebook32f802dc56 --path kaggle-kernel --metadata
+
+      - name: Run notebook on Kaggle GPU T4 x2
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          kaggle kernels push --path kaggle-kernel --accelerator NvidiaTeslaT4 --timeout 3600
+
+      - name: Download Kaggle notebook outputs
+        if: success()
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          kaggle kernels output subhnaeem/notebook32f802dc56 --path output --force
+
+      - name: Save Kaggle outputs as GitHub artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-EARTH-KAGGLE-GPU-OUTPUT
+          path: output/
+          if-no-files-found: ignore
+          retention-days: 7
