@@ -4,9 +4,13 @@ class_name EchoPlayer
 signal health_changed(value: float)
 signal ammo_changed(magazine: int, reserve: int)
 signal died
+signal stamina_changed(value: float, maximum: float)
 
 @export var walk_speed := 5.0
 @export var sprint_speed := 8.0
+@export var max_stamina := 100.0
+@export var stamina_drain_per_second := 28.0
+@export var stamina_regen_per_second := 19.0
 @export var max_health := 100.0
 @export var shot_damage := 42.0
 @export var fire_rate := 0.18
@@ -18,6 +22,7 @@ signal died
 var health := 100.0
 var magazine := 24
 var reserve_ammo := 120
+var stamina := 100.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var fire_timer := 0.0
 var reload_timer := 0.0
@@ -36,11 +41,13 @@ func _ready() -> void:
     health = max_health
     magazine = magazine_size
     reserve_ammo = starting_reserve
+    stamina = max_stamina
     add_to_group("player")
     _setup_inputs()
     _build_survivor_visual()
     ammo_changed.emit(magazine, reserve_ammo)
     health_changed.emit(health)
+    stamina_changed.emit(stamina, max_stamina)
     if not OS.has_feature("android"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -180,7 +187,13 @@ func _physics_process(delta: float) -> void:
     if direction.length() > 0.05:
         var target_yaw := atan2(-direction.x, -direction.z)
         rotation.y = lerp_angle(rotation.y, target_yaw, 9.0 * delta)
-    var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+    var sprinting := Input.is_action_pressed("sprint") and direction.length() > 0.05 and stamina > 0.0
+    if sprinting:
+        stamina = maxf(0.0, stamina - stamina_drain_per_second * delta)
+    else:
+        stamina = minf(max_stamina, stamina + stamina_regen_per_second * delta)
+    stamina_changed.emit(stamina, max_stamina)
+    var speed := sprint_speed if sprinting else walk_speed
     velocity.x = direction.x * speed
     velocity.z = direction.z * speed
     if not is_on_floor():
