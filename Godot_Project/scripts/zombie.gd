@@ -26,6 +26,9 @@ var flash_material: StandardMaterial3D
 var steering_side := 1.0
 var stuck_timer := 0.0
 var last_position := Vector3.ZERO
+@export var steering_refresh_interval := 0.16
+var steering_refresh_timer := 0.0
+var cached_steering := Vector3.ZERO
 
 func _ready() -> void:
     health = max_health
@@ -104,15 +107,22 @@ func _physics_process(delta: float) -> void:
     var distance := offset.length()
     if distance > attack_range:
         var desired := offset.normalized()
-        var steer := _avoid_obstacles(desired)
-        steer += _separation_force() * 0.85
+        if steering_refresh_timer <= 0.0:
+            cached_steering = _avoid_obstacles(desired) + _separation_force() * 0.85
+            steering_refresh_timer = steering_refresh_interval
+        else:
+            steering_refresh_timer = maxf(0.0, steering_refresh_timer - delta)
+        var steer := cached_steering
         steer.y = 0.0
+        if steer.length_squared() < 0.01:
+            steer = desired
         steer = steer.normalized()
         velocity.x = move_toward(velocity.x, steer.x * move_speed, move_speed * 5.0 * delta)
         velocity.z = move_toward(velocity.z, steer.z * move_speed, move_speed * 5.0 * delta)
         if steer.length() > 0.1:
             look_at(global_position + steer, Vector3.UP)
     else:
+        steering_refresh_timer = 0.0
         velocity.x = move_toward(velocity.x, 0.0, move_speed * 5.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, move_speed * 5.0 * delta)
         if attack_timer <= 0.0 and target.has_method("apply_damage"):
