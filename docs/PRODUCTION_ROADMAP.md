@@ -10,9 +10,9 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - [x] Health, pickups, restart and basic touch controls
 - [x] Procedural city blockout, lighting, fog, road props and abandoned vehicles
 - [x] Sprint stamina drain/recovery and HUD meter
-- [ ] Verify latest Godot headless import and main-scene launch after stamina changes
+- [x] Verify latest Godot headless import and main-scene launch after stamina and pause-menu changes (GitHub Actions passed)
 - [ ] Playtest desktop controls and touch controls on real devices
-- [ ] Add pause/settings and objective/tutorial flow
+- [x] Add cross-platform pause/resume menu (GitHub Actions passed); [ ] settings and objective/tutorial flow remain
 
 ### Gate 2 — Production art
 - [ ] Replace survivor placeholder with a licensed rigged character and locomotion/aim/reload/death animations
@@ -29,7 +29,7 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - [ ] Mission/objective loop and balanced wave progression
 
 ### Gate 4 — Platform release
-- [ ] Windows export artifact verified and smoke-tested
+- [x] Windows export artifact generated and retained by GitHub Actions; [ ] launch/smoke-test on a real Windows machine
 - [ ] Android preset, matching export templates, SDK/JDK and debug APK
 - [ ] Touch UX, aspect ratios, thermal and performance tests on physical Android devices
 - [ ] Mobile renderer/effects scalability and memory profiling
@@ -43,4 +43,4 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - Use only original or properly licensed redistributable assets. Never commit API tokens, passwords, signing keys or keystores.
 
 ## Current honest status
-The repository currently contains a playable greybox prototype and a Web deployment. The survivor/zombies and city are still procedural placeholders. A Windows export workflow exists, but each build must be verified from its artifact. Android export is not configured yet. No finished AAA release or Android APK is claimed.
+The repository currently contains a playable greybox prototype and a successful GitHub Pages Web deployment. On commit 487db805355db552a03dec8e7f692ac81645edbd, Godot headless import/launch, Windows export, Web export, and Pages deployment all passed; the Windows+Web artifact was retained. The Windows executable still needs a real-machine smoke test. The survivor/zombies and city are still procedural placeholders. Android export is not configured yet. No finished AAA release or Android APK is claimed.
