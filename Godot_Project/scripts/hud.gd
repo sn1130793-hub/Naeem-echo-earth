@@ -7,6 +7,7 @@ var status_label: Label
 var help_label: Label
 var ammo_label: Label
 var health_bar: ProgressBar
+var stamina_bar: ProgressBar
 var controls: Control
 var message_label: Label
 var game_over_panel: PanelContainer
@@ -26,6 +27,13 @@ func _ready() -> void:
     health_bar.max_value = 100
     health_bar.show_percentage = false
     root.add_child(health_bar)
+    stamina_bar = ProgressBar.new()
+    stamina_bar.position = Vector2(24, 78)
+    stamina_bar.size = Vector2(230, 9)
+    stamina_bar.max_value = 100
+    stamina_bar.show_percentage = false
+    stamina_bar.modulate = Color(0.55, 0.9, 0.72)
+    root.add_child(stamina_bar)
     ammo_label = Label.new()
     ammo_label.anchor_left = 1.0
     ammo_label.anchor_right = 1.0
@@ -45,7 +53,7 @@ func _ready() -> void:
     message_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.25))
     root.add_child(message_label)
     help_label = Label.new()
-    help_label.position = Vector2(24, 82)
+    help_label.position = Vector2(24, 96)
     help_label.text = "WASD Move | SHIFT Sprint | Mouse Aim | LMB Fire | R Reload | ESC Cursor"
     help_label.add_theme_font_size_override("font_size", 14)
     help_label.add_theme_color_override("font_color", Color(0.8, 0.84, 0.8))
@@ -58,6 +66,11 @@ func set_status(health: float, wave: int, kills: int) -> void:
         status_label.text = "ECHO EARTH     WAVE: %d     ELIMINATIONS: %d" % [wave, kills]
     if is_instance_valid(health_bar):
         health_bar.value = health
+
+func set_stamina(value: float, maximum: float) -> void:
+    if is_instance_valid(stamina_bar):
+        stamina_bar.max_value = maximum
+        stamina_bar.value = value
 
 func set_ammo(magazine: int, reserve: int) -> void:
     if is_instance_valid(ammo_label):
