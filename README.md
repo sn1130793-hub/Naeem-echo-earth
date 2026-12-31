@@ -1,42 +1,48 @@
 # ECHO EARTH
 
-A third-person survival game targeting Android and PC.
+A third-person zombie-survival game targeting Windows PC and Android.
 
-## Current source
-- `Web_Game/index.html`: Three.js browser prototype.
-- `Unity_Source/`: early Unity C# gameplay scripts (movement, input, zombie AI, inventory, health, combat and city blockout).
+## Current engine
 
-## Target
-A polished 3D survival experience with a PUBG-inspired third-person camera and icon-first HUD. This is an original game direction, not a copy of PUBG assets or branding.
+**Godot 4.8 is the active game project** in [Godot_Project](Godot_Project/README.md). The older Unity source and browser prototype are retained as reference/legacy material; they are not the active production runtime.
 
-## Development direction
-1. Stabilize the existing browser prototype and preserve it as a playable reference.
-2. Build the production game in Unity: third-person controller, camera, animation-ready character rig, modular environment, combat, survival loop and mobile/desktop input.
-3. Replace placeholder cubes with licensed or original rigged 3D assets; add animation, PBR materials, lighting and optimized LODs.
-4. Use icon-only HUD controls with accessible tooltips/settings where needed.
-5. Profile on target Android and PC hardware. Ultra-quality settings are intended for capable PCs; Android needs scalable quality presets.
+## Play the current web build
 
-## Tooling
-- Unity LTS for the main cross-platform game.
-- Blender for original 3D models, rigs and environment assets.
-- GitHub for source control and releases.
-- Kaggle GPU is optional for AI/model experiments and asset-generation workflows; it does not remotely render or accelerate the running game.
+https://sn1130793-hub.github.io/Naeem-echo-earth/
 
-## Important
-The uploaded source archive currently contains scripts and a browser prototype, not a complete Unity project. Unity scenes, project settings, packages, character models, animations, textures and audio still need to be added before a Unity build can be produced.
+## Current prototype systems
 
+- Third-person survivor controller, camera, keyboard/mouse and touch input foundation.
+- Hitscan shooting, ammunition, reload, health and damage.
+- Zombie chase/attack AI, waves, loot pickups and HUD.
+- Procedural greybox city, road markings, building collision, lighting and atmospheric effects.
+- GitHub Actions headless import/launch check and Web export/deployment.
 
-## Unity project
+## Build and test
 
-The Unity 2022.3 LTS project scaffold is in [Unity_Project](Unity_Project/README.md). It contains the gameplay scripts, an Editor command to generate a greybox starter scene, and Windows/Android build menu commands. See [project structure](docs/UNITY_PROJECT_STRUCTURE.md), [build pipeline](docs/BUILD_PIPELINE.md), and [asset requirements](docs/ASSET_REQUIREMENTS.md).
+1. Install **Godot 4.8**.
+2. Open Godot_Project/project.godot.
+3. Run the main scene with F6/F5.
+4. Review the [GitHub Actions](https://github.com/sn1130793-hub/Naeem-echo-earth/actions) results for automated checks and Web exports.
 
-**Status:** source scaffold and build tooling are committed. The starter scene is generated inside Unity Editor; no APK/EXE has yet been built or device-tested. Production character models, animation, environment art, full UI and final audio remain to be integrated.
+See:
+- [Godot project guide](Godot_Project/README.md)
+- [Android export setup](Godot_Project/ANDROID_EXPORT.md)
+- [Build pipeline](docs/BUILD_PIPELINE.md)
+- [Asset requirements](docs/ASSET_REQUIREMENTS.md)
 
+## Honest production status
 
-## New primary project: Godot 4
+This is a playable greybox prototype, **not a finished AAA release**. Character and zombie meshes are procedural placeholders. Production character models, animation sets, authored PBR materials, detailed environment art, sound, advanced navigation, polished mobile controls, save/load, device profiling and verified Windows/Android release builds remain to be completed.
 
-ECHO EARTH is now moving to a Godot 4 cross-platform project under [Godot_Project](Godot_Project/README.md). The first playable greybox foundation includes a third-person survivor, mouse/touch look, movement, shooting, chasing zombies, health, waves, procedural city blocks and HUD. The previous Unity scaffold is retained as a legacy archive, not the primary direction.
+The latest recorded GitHub Actions runs successfully imported/launched the project headlessly and deployed the Web build. Android is not yet export-ready: an Android export preset and SDK/template setup still need to be configured and verified. No APK or Windows installer is claimed until it is actually built and tested.
 
-[Engine and AI workflow decision](docs/ENGINE_DECISION.md) · [Funplay setup](Godot_Project/FUNPLAY_SETUP.md)
+## Platform and performance direction
 
-**Build status:** Godot project files are committed; runtime execution and Windows/Android exports still require Godot installed and must be tested locally.
+- Windows: keyboard/mouse, higher visual-quality settings.
+- Android: touch-first controls, scalable effects and mobile renderer.
+- Keep gameplay shared across platforms; profile on real target devices before setting final quality defaults.
+
+## Asset licensing
+
+Only use original assets or assets with licenses that permit the intended distribution. Do not commit private signing keys, keystores, passwords or API tokens.
