@@ -13,6 +13,8 @@ var controls: Control
 var message_label: Label
 var wave_notice_label: Label
 var objective_label: Label
+var pickup_label: Label
+var pickup_message_timer := 0.0
 var game_over_panel: PanelContainer
 var pause_panel: PanelContainer
 var is_paused := false
@@ -76,6 +78,17 @@ func _ready() -> void:
     objective_label.add_theme_font_size_override("font_size", 17)
     objective_label.add_theme_color_override("font_color", Color(0.9, 0.88, 0.72))
     root.add_child(objective_label)
+    pickup_label = Label.new()
+    pickup_label.anchor_left = 0.5
+    pickup_label.anchor_right = 0.5
+    pickup_label.anchor_top = 1.0
+    pickup_label.anchor_bottom = 1.0
+    pickup_label.position = Vector2(-180, -132)
+    pickup_label.size = Vector2(360, 34)
+    pickup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    pickup_label.add_theme_font_size_override("font_size", 22)
+    pickup_label.add_theme_color_override("font_color", Color(0.55, 1.0, 0.68))
+    root.add_child(pickup_label)
     help_label = Label.new()
     help_label.position = Vector2(24, 96)
     help_label.text = "WASD Move | SHIFT Sprint | Mouse Aim | LMB Fire | R Reload | ESC Cursor"
@@ -93,6 +106,12 @@ func _ready() -> void:
     pause_button.pressed.connect(_toggle_pause)
     if DisplayServer.is_touchscreen_available() or OS.has_feature("android"):
         _create_touch_controls(root)
+
+func _process(delta: float) -> void:
+    if pickup_message_timer > 0.0:
+        pickup_message_timer = maxf(0.0, pickup_message_timer - delta)
+        if pickup_message_timer <= 0.0 and is_instance_valid(pickup_label):
+            pickup_label.text = ""
 
 func _toggle_pause() -> void:
     if is_paused:
@@ -143,6 +162,11 @@ func set_status(health: float, wave: int, kills: int, zombies_remaining: int = 0
         status_label.text = "ECHO EARTH     WAVE: %d     ELIMINATIONS: %d     HOSTILES: %d" % [wave, kills, zombies_remaining]
     if is_instance_valid(health_bar):
         health_bar.value = health
+
+func show_pickup(text: String) -> void:
+    if is_instance_valid(pickup_label):
+        pickup_label.text = text
+        pickup_message_timer = 2.2
 
 func set_objective(text: String) -> void:
     if is_instance_valid(objective_label):
