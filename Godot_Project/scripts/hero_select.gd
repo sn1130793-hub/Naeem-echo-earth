@@ -1,7 +1,6 @@
 extends CanvasLayer
 signal hero_selected(hero_id: String)
 
-const POSTER_PATH := "res://assets/characters/echo_earth_team_poster.jpg"
 const HEROES := [
     {"id":"rookie","name":"ROOKIE","role":"Balanced survivor","stats":"100 HP  |  Standard damage"},
     {"id":"medic","name":"MEDIC","role":"Team support","stats":"125 HP  |  Lower damage"},
@@ -16,16 +15,6 @@ func _ready() -> void:
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     background.color = Color(0.012, 0.02, 0.03)
     add_child(background)
-
-    # Optional cinematic team poster, loaded when the image is added to the project.
-    if ResourceLoader.exists(POSTER_PATH):
-        var poster := TextureRect.new()
-        poster.texture = load(POSTER_PATH)
-        poster.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-        poster.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        poster.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-        poster.modulate = Color(0.72, 0.78, 0.86, 1.0)
-        add_child(poster)
 
     var shade := ColorRect.new()
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
