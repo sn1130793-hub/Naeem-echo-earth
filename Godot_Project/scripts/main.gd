@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
             if wave % 2 == 0:
                 _spawn_loot()
     if is_instance_valid(hud) and is_instance_valid(player):
-        hud.set_status(player.health, wave, kills)
+        hud.set_status(player.health, wave, kills, get_tree().get_nodes_in_group("zombies").size())
         hud.set_stamina(player.stamina, player.max_stamina)
 
 func _build_environment() -> void:
@@ -379,7 +379,7 @@ func _on_zombie_killed() -> void:
 
 func _on_health_changed(value: float) -> void:
     if is_instance_valid(hud):
-        hud.set_status(value, wave, kills)
+        hud.set_status(value, wave, kills, get_tree().get_nodes_in_group("zombies").size())
 
 func _on_stamina_changed(value: float, maximum: float) -> void:
     if is_instance_valid(hud):
