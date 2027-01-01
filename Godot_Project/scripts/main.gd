@@ -12,6 +12,7 @@ var kills := 0
 var spawn_clock := 0.0
 var rng := RandomNumberGenerator.new()
 var game_over := false
+var intermission_reward_granted := false
 
 func _ready() -> void:
     rng.randomize()
@@ -40,6 +41,14 @@ func _process(delta: float) -> void:
         return
     var remaining_hostiles := get_tree().get_nodes_in_group("zombies").size()
     if remaining_hostiles == 0:
+        if not intermission_reward_granted and is_instance_valid(player):
+            # Reward each cleared wave once, during the safe intermission.
+            intermission_reward_granted = true
+            player.reserve_ammo += 24
+            player.health = minf(player.max_health, player.health + 10.0)
+            player.ammo_changed.emit(player.magazine, player.reserve_ammo)
+            player.health_changed.emit(player.health)
+            player.pickup_collected.emit("WAVE CLEARED: +24 AMMO, +10 HEALTH")
         if is_instance_valid(hud):
             hud.set_objective("AREA SECURED — PREPARE FOR THE NEXT WAVE")
         spawn_clock += delta
@@ -48,6 +57,7 @@ func _process(delta: float) -> void:
         if spawn_clock >= 5.0:
             spawn_clock = 0.0
             wave += 1
+            intermission_reward_granted = false
             _spawn_wave()
             if wave % 2 == 0:
                 _spawn_loot()
