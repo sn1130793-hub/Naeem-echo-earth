@@ -124,6 +124,11 @@ func _toggle_pause() -> void:
 func _set_paused(value: bool) -> void:
     is_paused = value
     if value:
+        # Clear held movement/fire inputs before pausing so touch or keyboard
+        # buttons cannot remain logically pressed when gameplay resumes.
+        for action in ["move_forward", "move_back", "move_left", "move_right", "sprint", "fire", "reload"]:
+            if InputMap.has_action(action):
+                Input.action_release(action)
         if not is_instance_valid(pause_panel):
             pause_panel = PanelContainer.new()
             pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
