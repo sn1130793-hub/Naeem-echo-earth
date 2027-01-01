@@ -5,6 +5,7 @@ signal health_changed(value: float)
 signal ammo_changed(magazine: int, reserve: int)
 signal died
 signal stamina_changed(value: float, maximum: float)
+signal pickup_collected(message: String)
 
 @export var walk_speed := 5.0
 @export var sprint_speed := 8.0
@@ -246,12 +247,21 @@ func _finish_reload() -> void:
     ammo_changed.emit(magazine, reserve_ammo)
 
 func add_ammo(amount: int) -> void:
+    if amount <= 0:
+        return
     reserve_ammo += amount
     ammo_changed.emit(magazine, reserve_ammo)
+    pickup_collected.emit("+%d AMMO" % amount)
 
 func heal(amount: float) -> void:
+    if amount <= 0.0 or health >= max_health:
+        return
+    var previous_health := health
     health = minf(max_health, health + amount)
     health_changed.emit(health)
+    var recovered := roundi(health - previous_health)
+    if recovered > 0:
+        pickup_collected.emit("+%d HEALTH" % recovered)
 
 func apply_damage(amount: float) -> void:
     if is_dead:
