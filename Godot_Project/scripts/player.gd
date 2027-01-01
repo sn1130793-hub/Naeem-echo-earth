@@ -225,7 +225,7 @@ func shoot() -> void:
     if not hit.is_empty():
         var object: Object = hit.collider
         if object.has_method("take_damage"):
-            object.take_damage(shot_damage)
+            object.take_damage(shot_damage, hit.position)
 
 func reload_weapon() -> void:
     if is_reloading or magazine >= magazine_size or reserve_ammo <= 0 or is_dead:
