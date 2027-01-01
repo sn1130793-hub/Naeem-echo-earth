@@ -12,6 +12,7 @@ signal killed
 @export var separation_radius := 1.35
 
 var health := 100.0
+@export var is_boss := false
 var attack_timer := 0.0
 var target: Node3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -37,14 +38,16 @@ func _ready() -> void:
     target = get_tree().get_first_node_in_group("player") as Node3D
     add_to_group("zombies")
     last_position = global_position
+    if is_boss:
+        scale = Vector3.ONE * 1.45
     _build_zombie_visual()
 
 func _build_zombie_visual() -> void:
     base_material = StandardMaterial3D.new()
-    base_material.albedo_color = Color(0.24, 0.34, 0.23)
+    base_material.albedo_color = Color(0.24, 0.34, 0.23) if not is_boss else Color(0.34, 0.075, 0.045)
     base_material.roughness = 0.96
     var torn_cloth := StandardMaterial3D.new()
-    torn_cloth.albedo_color = Color(0.12, 0.105, 0.09)
+    torn_cloth.albedo_color = Color(0.12, 0.105, 0.09) if not is_boss else Color(0.16, 0.035, 0.025)
     torn_cloth.roughness = 0.98
     var skin := StandardMaterial3D.new()
     skin.albedo_color = Color(0.38, 0.46, 0.29)
