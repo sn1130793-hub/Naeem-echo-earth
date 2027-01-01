@@ -11,6 +11,7 @@ var health_bar: ProgressBar
 var stamina_bar: ProgressBar
 var controls: Control
 var message_label: Label
+var wave_notice_label: Label
 var game_over_panel: PanelContainer
 var pause_panel: PanelContainer
 var is_paused := false
@@ -56,6 +57,15 @@ func _ready() -> void:
     message_label.add_theme_font_size_override("font_size", 28)
     message_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.25))
     root.add_child(message_label)
+    wave_notice_label = Label.new()
+    wave_notice_label.anchor_left = 0.5
+    wave_notice_label.anchor_right = 0.5
+    wave_notice_label.position = Vector2(-200, 28)
+    wave_notice_label.size = Vector2(400, 40)
+    wave_notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    wave_notice_label.add_theme_font_size_override("font_size", 24)
+    wave_notice_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.35))
+    root.add_child(wave_notice_label)
     help_label = Label.new()
     help_label.position = Vector2(24, 96)
     help_label.text = "WASD Move | SHIFT Sprint | Mouse Aim | LMB Fire | R Reload | ESC Cursor"
@@ -123,6 +133,10 @@ func set_status(health: float, wave: int, kills: int, zombies_remaining: int = 0
         status_label.text = "ECHO EARTH     WAVE: %d     ELIMINATIONS: %d     HOSTILES: %d" % [wave, kills, zombies_remaining]
     if is_instance_valid(health_bar):
         health_bar.value = health
+
+func set_intermission(seconds: float) -> void:
+    if is_instance_valid(wave_notice_label):
+        wave_notice_label.text = "NEXT WAVE IN: %d" % ceili(seconds) if seconds > 0.0 else ""
 
 func set_stamina(value: float, maximum: float) -> void:
     if is_instance_valid(stamina_bar):
