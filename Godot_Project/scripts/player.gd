@@ -227,3 +227,22 @@ func _build_survivor_visual() -> void:
     muzzle_light.position = Vector3(0.08, -0.13, -1.28)
     arm_pivot.add_child(muzzle_light)
 
+# Lightweight procedural locomotion for the five placeholder survivor meshes.
+# This is a gameplay animation pass, not a replacement for a rigged animation set.
+func _process(delta: float) -> void:
+    if is_dead:
+        return
+    var planar_speed := Vector2(velocity.x, velocity.z).length()
+    var target_blend := clampf(planar_speed / maxf(sprint_speed, 0.1), 0.0, 1.0)
+    move_blend = move_toward(move_blend, target_blend, delta * 7.0)
+    animation_phase += delta * lerpf(2.0, 10.0, move_blend)
+    var stride := sin(animation_phase) * 0.62 * move_blend
+    var counter_stride := -stride
+    if is_instance_valid(left_leg_pivot):
+        left_leg_pivot.rotation.x = stride
+    if is_instance_valid(right_leg_pivot):
+        right_leg_pivot.rotation.x = counter_stride
+    if is_instance_valid(left_arm_pivot):
+        left_arm_pivot.rotation.x = -stride * 0.42
+    if is_instance_valid(arm_pivot):
+        arm_pivot.rotation.x = -0.12 + counter_stride * 0.12
