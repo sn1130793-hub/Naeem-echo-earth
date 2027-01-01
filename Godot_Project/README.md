@@ -18,6 +18,7 @@ Godot 4.8 is the active engine for the cross-platform ECHO EARTH project. The ea
 - Health, damage, healing and game-over state.
 - Procedural zombie silhouettes, glowing eyes, hit flash and simple attack motion.
 - Zombie chase/attack AI with obstacle avoidance and wave-based health scaling.
+- Mutant boss encounter on every fifth wave, with a larger silhouette, higher health and heavier melee damage.
 - Procedural blockout city with building collision, facade windows, road markings, shadows, filmic tonemapping, glow and atmospheric fog.
 - Collectible ammunition and medkit pickups.
 - HUD with health, wave, eliminations and ammunition.
