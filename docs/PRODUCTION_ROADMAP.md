@@ -14,10 +14,10 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - [x] Add next-wave intermission countdown to the HUD (Godot, Windows/Web export, and Android APK workflows passed on commit 428ed0fa; Pages deploy was still running at last check)
 - [x] Show the live wave objective and area-secured state in the HUD (verified by successful Godot, Windows/Web, Android and Pages workflows on commit 2196e1a4)
 - [x] Show short pickup feedback for ammo and actual health restored (verified by successful Godot, Windows/Web, Android and Pages workflows on commit 2196e1a4)
-- [x] Add HUD feedback for reload start/completion and empty-ammo states (implementation committed on 8fd10ee5; Godot, Windows/Web, Android and Pages workflows were still running at roadmap update)
+- [x] Add HUD feedback for reload start/completion and empty-ammo states (Godot, Windows/Web, Android and Pages workflows passed on commit 8fd10ee5; runs 53085696852, 53085696800, 53085696829 and 53085696949)
 - [x] Verify latest Godot headless import and main-scene launch after stamina and pause-menu changes (GitHub Actions passed)
 - [ ] Playtest desktop controls and touch controls on real devices
-- [x] Add cross-platform pause/resume menu (GitHub Actions passed); [ ] settings and tutorial flow remain
+- [x] Add cross-platform pause/resume menu (GitHub Actions passed); [x] release held movement/fire inputs when pausing (commit 466fd47b; validation pending); [ ] settings and tutorial flow remain
 
 ### Gate 2 — Production art
 - [ ] Replace survivor placeholder with a licensed rigged character and locomotion/aim/reload/death animations
