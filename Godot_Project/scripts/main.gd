@@ -27,6 +27,7 @@ func _ready() -> void:
     player.health_changed.connect(_on_health_changed)
     player.stamina_changed.connect(_on_stamina_changed)
     player.ammo_changed.connect(_on_ammo_changed)
+    player.pickup_collected.connect(_on_pickup_collected)
     player.died.connect(_on_player_died)
     hud.restart_requested.connect(_restart_game)
     hud.pause_changed.connect(_on_pause_changed)
@@ -396,6 +397,10 @@ func _on_stamina_changed(value: float, maximum: float) -> void:
 func _on_ammo_changed(magazine: int, reserve: int) -> void:
     if is_instance_valid(hud):
         hud.set_ammo(magazine, reserve)
+
+func _on_pickup_collected(message: String) -> void:
+    if is_instance_valid(hud):
+        hud.show_pickup(message)
 
 func _on_player_died() -> void:
     game_over = true
