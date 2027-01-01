@@ -382,14 +382,27 @@ func _spawn_loot() -> void:
 func _spawn_wave() -> void:
     var amount := mini(40, 5 + (wave - 1) * 2)
     for i in range(amount):
-        var zombie := ZOMBIE_SCENE.instantiate() as EchoZombie
-        zombie.move_speed = minf(3.4, 2.15 + wave * 0.045)
-        zombie.max_health = 90.0 + wave * 8.0
-        zombie.attack_damage = 8.0 + wave * 0.7
-        add_child(zombie)
-        var spawn_point := _find_open_spawn(22.0, 38.0)
-        zombie.global_position = Vector3(spawn_point.x, 1.0, spawn_point.z)
-        zombie.killed.connect(_on_zombie_killed)
+        _spawn_zombie(false)
+    if wave % 5 == 0:
+        _spawn_zombie(true)
+        if is_instance_valid(player):
+            player.pickup_collected.emit("BOSS INCOMING — ELIMINATE THE MUTANT")
+
+func _spawn_zombie(is_boss: bool) -> void:
+    var zombie := ZOMBIE_SCENE.instantiate() as EchoZombie
+    zombie.move_speed = minf(3.4, 2.15 + wave * 0.045)
+    zombie.max_health = 90.0 + wave * 8.0
+    zombie.attack_damage = 8.0 + wave * 0.7
+    if is_boss:
+        zombie.is_boss = true
+        zombie.max_health = 650.0 + wave * 35.0
+        zombie.move_speed = 1.8
+        zombie.attack_damage = 24.0 + wave
+        zombie.attack_range = 2.2
+    add_child(zombie)
+    var spawn_point := _find_open_spawn(22.0, 38.0)
+    zombie.global_position = Vector3(spawn_point.x, 1.0, spawn_point.z)
+    zombie.killed.connect(_on_zombie_killed)
 
 func _find_open_spawn(min_distance: float, max_distance: float) -> Vector3:
     for attempt in range(48):
