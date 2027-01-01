@@ -34,7 +34,12 @@ var is_dead := false
 var visual_time := 0.0
 var muzzle_flash_time := 0.0
 var arm_pivot: Node3D
+var left_arm_pivot: Node3D
+var left_leg_pivot: Node3D
+var right_leg_pivot: Node3D
 var muzzle_light: OmniLight3D
+var animation_phase := 0.0
+var move_blend := 0.0
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
@@ -113,30 +118,55 @@ func _add_mouse_action(action: String, button: int) -> void:
         InputMap.action_add_event(action, event)
 
 func _build_survivor_visual() -> void:
-    var jacket_color := Color(0.16, 0.22, 0.19)
+    # Five distinct, lightweight 3D survivor silhouettes inspired by the supplied team image.
+    var jacket_color := Color(0.08, 0.20, 0.42) # Rookie: blue tactical gear
+    var accent_color := Color(0.05, 0.62, 1.0)
+    var has_mask := true
+    var has_scarf := false
     match hero_id:
         "medic":
-            jacket_color = Color(0.12, 0.34, 0.29)
+            jacket_color = Color(0.48, 0.055, 0.075) # red jacket
+            accent_color = Color(1.0, 0.18, 0.22)
+            has_mask = false
         "scout":
-            jacket_color = Color(0.35, 0.28, 0.14)
+            jacket_color = Color(0.13, 0.14, 0.16) # black and yellow
+            accent_color = Color(1.0, 0.72, 0.04)
+            has_mask = false
         "vanguard":
-            jacket_color = Color(0.30, 0.12, 0.11)
+            jacket_color = Color(0.24, 0.055, 0.34) # purple tech suit
+            accent_color = Color(0.72, 0.16, 1.0)
+            has_mask = false
         "engineer":
-            jacket_color = Color(0.12, 0.23, 0.38)
-    var jacket := _material(jacket_color, 0.88)
-    var trousers := _material(Color(0.12, 0.15, 0.14), 0.92)
+            jacket_color = Color(0.12, 0.22, 0.12) # olive and green
+            accent_color = Color(0.36, 0.82, 0.12)
+            has_scarf = true
+            has_mask = false
+    var jacket := _material(jacket_color, 0.82)
+    var trousers := _material(Color(0.075, 0.085, 0.09), 0.92)
     var skin := _material(Color(0.58, 0.39, 0.27), 0.8)
-    var gear := _material(Color(0.055, 0.07, 0.065), 0.55, 0.35)
-    var body_mesh := $Body as MeshInstance3D
-    body_mesh.material_override = jacket
+    var gear := _material(Color(0.035, 0.045, 0.055), 0.55, 0.35)
+    var accent := _material(accent_color, 0.48, 0.22)
+    ($Body as MeshInstance3D).material_override = jacket
+
     _add_capsule_visual("Head", 0.19, 0.38, Vector3(0, 1.02, 0), skin)
-    _add_capsule_visual("LeftLeg", 0.13, 0.82, Vector3(-0.19, -0.52, 0), trousers)
-    _add_capsule_visual("RightLeg", 0.13, 0.82, Vector3(0.19, -0.52, 0), trousers)
-    _add_capsule_visual("LeftArm", 0.105, 0.72, Vector3(-0.49, 0.23, -0.04), jacket)
+    left_leg_pivot = Node3D.new()
+    left_leg_pivot.position = Vector3(-0.19, -0.12, 0)
+    add_child(left_leg_pivot)
+    _add_capsule_to(left_leg_pivot, "LeftLeg", 0.13, 0.82, Vector3(0, -0.40, 0), trousers)
+    right_leg_pivot = Node3D.new()
+    right_leg_pivot.position = Vector3(0.19, -0.12, 0)
+    add_child(right_leg_pivot)
+    _add_capsule_to(right_leg_pivot, "RightLeg", 0.13, 0.82, Vector3(0, -0.40, 0), trousers)
+
+    left_arm_pivot = Node3D.new()
+    left_arm_pivot.position = Vector3(-0.49, 0.48, -0.04)
+    add_child(left_arm_pivot)
+    _add_capsule_to(left_arm_pivot, "LeftArm", 0.105, 0.72, Vector3(0, -0.25, 0), jacket)
     arm_pivot = Node3D.new()
     arm_pivot.position = Vector3(0.34, 0.43, -0.18)
     add_child(arm_pivot)
     _add_capsule_to(arm_pivot, "RightArm", 0.105, 0.72, Vector3(0.08, -0.12, -0.1), jacket)
+
     var pack := MeshInstance3D.new()
     var pack_mesh := BoxMesh.new()
     pack_mesh.size = Vector3(0.48, 0.62, 0.22)
@@ -144,6 +174,35 @@ func _build_survivor_visual() -> void:
     pack.position = Vector3(0, 0.05, 0.32)
     pack.material_override = gear
     add_child(pack)
+
+    # Hero-specific visual signature: shoulder plates, chest insignia and face gear.
+    var chest_mark := MeshInstance3D.new()
+    var mark_mesh := BoxMesh.new()
+    mark_mesh.size = Vector3(0.22, 0.12, 0.035)
+    chest_mark.mesh = mark_mesh
+    chest_mark.position = Vector3(0.0, 0.48, -0.265)
+    chest_mark.material_override = accent
+    add_child(chest_mark)
+    for side in [-1.0, 1.0]:
+        var shoulder := MeshInstance3D.new()
+        var shoulder_mesh := BoxMesh.new()
+        shoulder_mesh.size = Vector3(0.24, 0.16, 0.28)
+        shoulder.mesh = shoulder_mesh
+        shoulder.position = Vector3(side * 0.48, 0.48, 0.0)
+        shoulder.material_override = accent if hero_id == "vanguard" else gear
+        add_child(shoulder)
+
+    if has_mask:
+        _add_capsule_visual("FaceMask", 0.145, 0.17, Vector3(0, 0.91, -0.13), gear)
+    if has_scarf:
+        var scarf := MeshInstance3D.new()
+        var scarf_mesh := BoxMesh.new()
+        scarf_mesh.size = Vector3(0.48, 0.16, 0.18)
+        scarf.mesh = scarf_mesh
+        scarf.position = Vector3(0, 0.78, -0.02)
+        scarf.material_override = accent
+        add_child(scarf)
+
     var rifle := MeshInstance3D.new()
     var rifle_mesh := BoxMesh.new()
     rifle_mesh.size = Vector3(0.13, 0.13, 0.95)
@@ -168,155 +227,3 @@ func _build_survivor_visual() -> void:
     muzzle_light.position = Vector3(0.08, -0.13, -1.28)
     arm_pivot.add_child(muzzle_light)
 
-func _material(color: Color, roughness: float, metallic := 0.0) -> StandardMaterial3D:
-    var material := StandardMaterial3D.new()
-    material.albedo_color = color
-    material.roughness = roughness
-    material.metallic = metallic
-    return material
-
-func _add_capsule_visual(node_name: String, radius: float, height: float, at: Vector3, material: Material) -> void:
-    _add_capsule_to(self, node_name, radius, height, at, material)
-
-func _add_capsule_to(parent: Node3D, node_name: String, radius: float, height: float, at: Vector3, material: Material) -> void:
-    var mesh_node := MeshInstance3D.new()
-    var mesh := CapsuleMesh.new()
-    mesh.radius = radius
-    mesh.height = height
-    mesh_node.mesh = mesh
-    mesh_node.name = node_name
-    mesh_node.position = at
-    mesh_node.material_override = material
-    parent.add_child(mesh_node)
-
-func _unhandled_input(event: InputEvent) -> void:
-    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-        _rotate_camera(event.relative)
-    elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.38:
-        _rotate_camera(event.relative)
-    elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-    elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
-        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-func _rotate_camera(relative: Vector2) -> void:
-    rotate_y(-relative.x * mouse_sensitivity)
-    camera_pitch = clampf(camera_pitch - relative.y * mouse_sensitivity, -0.85, 0.55)
-    camera_pivot.rotation.x = camera_pitch
-
-func _process(delta: float) -> void:
-    visual_time += delta
-    muzzle_flash_time = maxf(0.0, muzzle_flash_time - delta)
-    if is_instance_valid(muzzle_light):
-        muzzle_light.light_energy = 3.5 if muzzle_flash_time > 0.0 else 0.0
-    if is_instance_valid(arm_pivot) and not is_reloading:
-        arm_pivot.rotation.x = lerpf(arm_pivot.rotation.x, 0.0, delta * 8.0)
-
-func _physics_process(delta: float) -> void:
-    if is_dead:
-        return
-    fire_timer = maxf(0.0, fire_timer - delta)
-    if is_reloading:
-        reload_timer -= delta
-        if reload_timer <= 0.0:
-            _finish_reload()
-    if Input.is_action_just_pressed("reload"):
-        reload_weapon()
-    var input_dir := Input.get_vector("move_left", "move_right", "move_back", "move_forward")
-    var direction := (global_transform.basis * Vector3(input_dir.x, 0, -input_dir.y)).normalized()
-    if direction.length() > 0.05:
-        var target_yaw := atan2(-direction.x, -direction.z)
-        rotation.y = lerp_angle(rotation.y, target_yaw, 9.0 * delta)
-    var sprinting := Input.is_action_pressed("sprint") and direction.length() > 0.05 and stamina > 0.0
-    if sprinting:
-        stamina = maxf(0.0, stamina - stamina_drain_per_second * delta)
-    else:
-        stamina = minf(max_stamina, stamina + stamina_regen_per_second * delta)
-    stamina_changed.emit(stamina, max_stamina)
-    var speed := sprint_speed if sprinting else walk_speed
-    velocity.x = direction.x * speed
-    velocity.z = direction.z * speed
-    if not is_on_floor():
-        velocity.y -= gravity * delta
-    else:
-        velocity.y = -0.5
-    move_and_slide()
-    if is_instance_valid(arm_pivot) and direction.length() > 0.05:
-        arm_pivot.rotation.x = sin(visual_time * (12.0 if speed == sprint_speed else 8.0)) * 0.035
-    if Input.is_action_pressed("fire") and fire_timer <= 0.0 and not is_reloading:
-        shoot()
-
-func shoot() -> void:
-    if magazine <= 0:
-        if reserve_ammo > 0:
-            reload_weapon()
-        else:
-            combat_feedback.emit("OUT OF AMMO")
-            fire_timer = 0.5
-        return
-    fire_timer = fire_rate
-    magazine -= 1
-    muzzle_flash_time = 0.055
-    if is_instance_valid(arm_pivot):
-        arm_pivot.rotation.x = -0.045
-    ammo_changed.emit(magazine, reserve_ammo)
-    var origin := camera.global_position
-    var target := origin + -camera.global_transform.basis.z * 100.0
-    var query := PhysicsRayQueryParameters3D.create(origin, target)
-    query.exclude = [get_rid()]
-    query.collide_with_areas = false
-    var hit := get_world_3d().direct_space_state.intersect_ray(query)
-    if not hit.is_empty():
-        var object: Object = hit.collider
-        if object.has_method("take_damage"):
-            object.take_damage(shot_damage, hit.position)
-
-func reload_weapon() -> void:
-    if is_reloading or magazine >= magazine_size or is_dead:
-        return
-    if reserve_ammo <= 0:
-        combat_feedback.emit("NO AMMO")
-        return
-    is_reloading = true
-    reload_timer = reload_seconds
-    combat_feedback.emit("RELOADING...")
-    if is_instance_valid(arm_pivot):
-        arm_pivot.rotation.x = -0.65
-
-func _finish_reload() -> void:
-    var needed := magazine_size - magazine
-    var loaded := mini(needed, reserve_ammo)
-    magazine += loaded
-    reserve_ammo -= loaded
-    is_reloading = false
-    if is_instance_valid(arm_pivot):
-        arm_pivot.rotation.x = 0.0
-    ammo_changed.emit(magazine, reserve_ammo)
-    combat_feedback.emit("RELOAD COMPLETE")
-
-func add_ammo(amount: int) -> void:
-    if amount <= 0:
-        return
-    reserve_ammo += amount
-    ammo_changed.emit(magazine, reserve_ammo)
-    pickup_collected.emit("+%d AMMO" % amount)
-
-func heal(amount: float) -> void:
-    if amount <= 0.0 or health >= max_health:
-        return
-    var previous_health := health
-    health = minf(max_health, health + amount)
-    health_changed.emit(health)
-    var recovered := roundi(health - previous_health)
-    if recovered > 0:
-        pickup_collected.emit("+%d HEALTH" % recovered)
-
-func apply_damage(amount: float) -> void:
-    if is_dead:
-        return
-    health = maxf(0.0, health - amount)
-    health_changed.emit(health)
-    if health <= 0.0:
-        is_dead = true
-        died.emit()
-        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
