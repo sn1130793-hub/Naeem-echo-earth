@@ -26,7 +26,7 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - [ ] Add at least three distinct rigged zombie variants and hit/death animations
 - [ ] Replace blockout buildings, road props and vehicles with modular production assets
 - [ ] Add weapon meshes, muzzle/impact effects and animation
-- [ ] Author PBR base-colour, normal, roughness and AO materials
+- [x] Generate first 2K PBR base-colour, normal, roughness and height maps on Kaggle CUDA (Tesla T4 x2; output artifact from run 53161966558); [ ] art review, AO map, material tuning and in-engine integration remain
 - [ ] Add ambience, footsteps, weapons, zombie vocals and UI audio
 
 ### Gate 3 — Game systems
@@ -47,7 +47,7 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - GitHub Actions headless import/launch must pass after every gameplay code change.
 - Web and Windows exports must be generated as real artifacts before being called ready.
 - Android is not ready until a real APK is exported and installed/tested on a device.
-- Kaggle T4 is an optional asset-processing resource. A successful Kaggle notebook run does not mean GPU work was performed on the game or that assets were produced; verify output artifacts before counting that work.
+- Kaggle T4 is an optional asset-processing resource. Count GPU work only after confirming CUDA execution and inspecting downloadable outputs; the 2027-01-01 run 53161966558 confirmed CUDA on two Tesla T4 GPUs and produced four 2048×2048 PBR maps plus a starter ZIP (artifact 18411300148). The generated maps are not yet integrated into Godot.
 - Use only original or properly licensed redistributable assets. Never commit API tokens, passwords, signing keys or keystores.
 
 ## Current honest status
@@ -67,3 +67,8 @@ The repository currently contains a playable greybox prototype and a successful 
 - Procedural zombie leg gait commit `e3042e26878dfe651b1222e8634318f18388a8fd`: Godot check `53127347903`, Windows/Web build `53127347881`, Android APK `53127347984`, and Web deployment `53127347882` all completed successfully.
 - Documentation/packaging commit `ed4ad64c8805f7f30ece6b053ee637214d5af370`: Auto Package run `53127354364` completed successfully.
 - These automated workflows confirm import/build/export/deployment steps only; they do not replace in-game playtesting or physical-device tests. The project remains a greybox prototype, not a finished AAA release.
+
+
+## Latest GPU asset pipeline — 2027-01-01
+- Kaggle GPU workflow `53161966558` completed successfully on commit `6cd3d6f4dca55c6094db9d4a1e2916678cf0c736`; both Tesla T4 devices were visible, PyTorch reported CUDA available, and the notebook saved 2048×2048 BaseColor, Height, Normal and Roughness maps using the CUDA device.
+- GitHub Actions retained output artifact `ECHO-EARTH-KAGGLE-GPU-OUTPUT` (artifact ID `18411300148`, approximately 41.3 MB; expires 2027-01-08). The generated PBR maps still need art review, AO/quality refinement and integration into the Godot materials; this is not a finished environment-art pass.
