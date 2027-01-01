@@ -36,16 +36,21 @@ func _ready() -> void:
 func _process(delta: float) -> void:
     if game_over:
         return
-    if get_tree().get_nodes_in_group("zombies").is_empty():
+    var remaining_hostiles := get_tree().get_nodes_in_group("zombies").size()
+    if remaining_hostiles == 0:
         spawn_clock += delta
+        if is_instance_valid(hud):
+            hud.set_intermission(5.0 - spawn_clock)
         if spawn_clock >= 5.0:
             spawn_clock = 0.0
             wave += 1
             _spawn_wave()
             if wave % 2 == 0:
                 _spawn_loot()
+    elif is_instance_valid(hud):
+        hud.set_intermission(0.0)
     if is_instance_valid(hud) and is_instance_valid(player):
-        hud.set_status(player.health, wave, kills, get_tree().get_nodes_in_group("zombies").size())
+        hud.set_status(player.health, wave, kills, remaining_hostiles)
         hud.set_stamina(player.stamina, player.max_stamina)
 
 func _build_environment() -> void:
