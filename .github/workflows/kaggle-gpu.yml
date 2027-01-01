@@ -70,7 +70,17 @@ jobs:
           echo "::error::Timed out waiting for Kaggle notebook execution after 90 minutes."
           exit 1
 
+      - name: Capture Kaggle logs after execution failure
+        if: failure()
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          mkdir -p output
+          kaggle kernels logs subhnaeem/notebook32f802dc56 > output/kaggle-kernel.log 2>&1 || true
+          cat output/kaggle-kernel.log
+
       - name: Download Kaggle notebook outputs
+        if: success()
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
@@ -81,11 +91,11 @@ jobs:
           fi
           find output -type f -printf '%p (%s bytes)\\n'
 
-      - name: Save Kaggle outputs as GitHub artifact
-        if: success()
+      - name: Save Kaggle outputs and diagnostics as GitHub artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ECHO-EARTH-KAGGLE-GPU-OUTPUT
           path: output/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
