@@ -187,10 +187,14 @@ func _separation_force() -> Vector3:
             force += away.normalized() * (1.0 - distance / separation_radius)
     return force
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
     if amount <= 0.0:
         return
-    health -= amount
+    # Reward accurate upper-body/head shots without changing the base weapon balance.
+    var final_damage := amount
+    if hit_position != Vector3.ZERO and hit_position.y - global_position.y >= 0.82:
+        final_damage *= 2.25
+    health -= final_damage
     hit_flash = 0.12
     if health <= 0.0:
         killed.emit()
