@@ -41,6 +41,8 @@ jobs:
         run: |
           mkdir -p kaggle-kernel output
           kaggle kernels pull subhnaeem/notebook32f802dc56 --path kaggle-kernel --metadata
+          # Run the versioned project notebook, not a stale notebook left on Kaggle.
+          cp Kaggle/ECHO_EARTH_GPU_SETUP.ipynb kaggle-kernel/__notebook__.ipynb
 
       - name: Submit notebook to Kaggle
         env:
