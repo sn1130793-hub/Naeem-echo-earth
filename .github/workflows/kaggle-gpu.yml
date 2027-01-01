@@ -42,24 +42,50 @@ jobs:
           mkdir -p kaggle-kernel output
           kaggle kernels pull subhnaeem/notebook32f802dc56 --path kaggle-kernel --metadata
 
-      - name: Run notebook on Kaggle GPU T4 x2
+      - name: Submit notebook to Kaggle
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           kaggle kernels push --path kaggle-kernel
 
+      - name: Wait for Kaggle GPU execution to finish
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          kernel="subhnaeem/notebook32f802dc56"
+          for attempt in $(seq 1 90); do
+            status="$(kaggle kernels status "$kernel" 2>&1 || true)"
+            echo "Kaggle status ($attempt/90): $status"
+            if echo "$status" | grep -Eqi 'COMPLETE|COMPLETE_WITH_WARNINGS'; then
+              echo "Kaggle notebook execution completed."
+              exit 0
+            fi
+            if echo "$status" | grep -Eqi 'ERROR|CANCELLED|FAILED'; then
+              echo "::error::Kaggle notebook execution failed: $status"
+              exit 1
+            fi
+            sleep 60
+          done
+          echo "::error::Timed out waiting for Kaggle notebook execution after 90 minutes."
+          exit 1
+
       - name: Download Kaggle notebook outputs
-        if: success()
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           kaggle kernels output subhnaeem/notebook32f802dc56 --path output --force
+          if [ -z "$(find output -type f -print -quit)" ]; then
+            echo "::error::Kaggle execution completed but produced no downloadable output files."
+            exit 1
+          fi
+          find output -type f -printf '%p (%s bytes)\\n'
 
       - name: Save Kaggle outputs as GitHub artifact
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: ECHO-EARTH-KAGGLE-GPU-OUTPUT
           path: output/
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 7
