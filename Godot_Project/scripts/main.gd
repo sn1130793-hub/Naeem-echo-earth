@@ -38,6 +38,8 @@ func _process(delta: float) -> void:
         return
     var remaining_hostiles := get_tree().get_nodes_in_group("zombies").size()
     if remaining_hostiles == 0:
+        if is_instance_valid(hud):
+            hud.set_objective("AREA SECURED — PREPARE FOR THE NEXT WAVE")
         spawn_clock += delta
         if is_instance_valid(hud):
             hud.set_intermission(5.0 - spawn_clock)
@@ -49,6 +51,7 @@ func _process(delta: float) -> void:
                 _spawn_loot()
     elif is_instance_valid(hud):
         hud.set_intermission(0.0)
+        hud.set_objective("OBJECTIVE: ELIMINATE ALL HOSTILES — %d REMAINING" % remaining_hostiles)
     if is_instance_valid(hud) and is_instance_valid(player):
         hud.set_status(player.health, wave, kills, remaining_hostiles)
         hud.set_stamina(player.stamina, player.max_stamina)
