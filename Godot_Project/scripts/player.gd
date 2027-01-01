@@ -6,6 +6,7 @@ signal ammo_changed(magazine: int, reserve: int)
 signal died
 signal stamina_changed(value: float, maximum: float)
 signal pickup_collected(message: String)
+signal combat_feedback(message: String)
 
 @export var walk_speed := 5.0
 @export var sprint_speed := 8.0
@@ -209,7 +210,11 @@ func _physics_process(delta: float) -> void:
 
 func shoot() -> void:
     if magazine <= 0:
-        reload_weapon()
+        if reserve_ammo > 0:
+            reload_weapon()
+        else:
+            combat_feedback.emit("OUT OF AMMO")
+            fire_timer = 0.5
         return
     fire_timer = fire_rate
     magazine -= 1
@@ -229,10 +234,14 @@ func shoot() -> void:
             object.take_damage(shot_damage, hit.position)
 
 func reload_weapon() -> void:
-    if is_reloading or magazine >= magazine_size or reserve_ammo <= 0 or is_dead:
+    if is_reloading or magazine >= magazine_size or is_dead:
+        return
+    if reserve_ammo <= 0:
+        combat_feedback.emit("NO AMMO")
         return
     is_reloading = true
     reload_timer = reload_seconds
+    combat_feedback.emit("RELOADING...")
     if is_instance_valid(arm_pivot):
         arm_pivot.rotation.x = -0.65
 
@@ -245,6 +254,7 @@ func _finish_reload() -> void:
     if is_instance_valid(arm_pivot):
         arm_pivot.rotation.x = 0.0
     ammo_changed.emit(magazine, reserve_ammo)
+    combat_feedback.emit("RELOAD COMPLETE")
 
 func add_ammo(amount: int) -> void:
     if amount <= 0:
