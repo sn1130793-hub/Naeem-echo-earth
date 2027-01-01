@@ -35,7 +35,7 @@ See:
 
 This is a playable greybox prototype, **not a finished AAA release**. Character and zombie meshes are procedural placeholders. Production character models, animation sets, authored PBR materials, detailed environment art, sound, advanced navigation, polished mobile controls, save/load, device profiling and verified Windows/Android release builds remain to be completed.
 
-The latest recorded GitHub Actions runs successfully imported/launched the project headlessly and deployed the Web build. Android is not yet export-ready: an Android export preset and SDK/template setup still need to be configured and verified. No APK or Windows installer is claimed until it is actually built and tested.
+GitHub Actions has successfully generated Windows/Web exports and an Android debug APK; these are CI artifacts, not yet verified on physical devices. A Kaggle CUDA run using two Tesla T4 GPUs generated 2048×2048 base-colour, normal, roughness and height maps (artifact retained in Actions). Those maps still require art review and integration into Godot. The procedural survivor GLB also remains unreviewed, unrigged and unintegrated. Physical Windows/Android testing and production art are still outstanding.
 
 ## Platform and performance direction
 
