@@ -166,7 +166,14 @@ func set_status(health: float, wave: int, kills: int, zombies_remaining: int = 0
 func show_pickup(text: String) -> void:
     if is_instance_valid(pickup_label):
         pickup_label.text = text
+        pickup_label.add_theme_color_override("font_color", Color(0.55, 1.0, 0.68))
         pickup_message_timer = 2.2
+
+func show_combat_feedback(text: String) -> void:
+    if is_instance_valid(pickup_label):
+        pickup_label.text = text
+        pickup_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.38))
+        pickup_message_timer = 1.6
 
 func set_objective(text: String) -> void:
     if is_instance_valid(objective_label):
