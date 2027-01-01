@@ -14,11 +14,26 @@ var rng := RandomNumberGenerator.new()
 var game_over := false
 var intermission_reward_granted := false
 
+var match_started := false
+
 func _ready() -> void:
     rng.randomize()
     _build_environment()
     _build_city()
+    _show_hero_select()
+
+func _show_hero_select() -> void:
+    var selector := CanvasLayer.new()
+    selector.set_script(load("res://scripts/hero_select.gd"))
+    add_child(selector)
+    selector.hero_selected.connect(_start_game)
+
+func _start_game(hero_id: String) -> void:
+    if match_started:
+        return
+    match_started = true
     player = PLAYER_SCENE.instantiate() as EchoPlayer
+    player.hero_id = hero_id
     add_child(player)
     player.global_position = Vector3(0, 1, 0)
     var hud_layer := CanvasLayer.new()
@@ -37,7 +52,7 @@ func _ready() -> void:
     _spawn_wave()
 
 func _process(delta: float) -> void:
-    if game_over:
+    if game_over or not match_started:
         return
     var remaining_hostiles := get_tree().get_nodes_in_group("zombies").size()
     if remaining_hostiles == 0:
