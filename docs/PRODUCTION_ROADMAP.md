@@ -30,7 +30,7 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 
 ### Gate 4 — Platform release
 - [x] Windows export artifact generated and retained by GitHub Actions; [ ] launch/smoke-test on a real Windows machine
-- [ ] Android preset, matching export templates, SDK/JDK and debug APK
+- [x] Android preset, matching export templates, SDK/JDK and debug APK exported by GitHub Actions (debug-signed); [ ] install and test on a physical device
 - [ ] Touch UX, aspect ratios, thermal and performance tests on physical Android devices
 - [ ] Mobile renderer/effects scalability and memory profiling
 - [ ] Release signing stored outside source control
@@ -43,4 +43,4 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - Use only original or properly licensed redistributable assets. Never commit API tokens, passwords, signing keys or keystores.
 
 ## Current honest status
-The repository currently contains a playable greybox prototype and a successful GitHub Pages Web deployment. On commit 487db805355db552a03dec8e7f692ac81645edbd, Godot headless import/launch, Windows export, Web export, and Pages deployment all passed; the Windows+Web artifact was retained. The Windows executable still needs a real-machine smoke test. The survivor/zombies and city are still procedural placeholders. Android export is not configured yet. No finished AAA release or Android APK is claimed.
+The repository currently contains a playable greybox prototype and a successful GitHub Pages Web deployment. On commit 487db805355db552a03dec8e7f692ac81645edbd, Godot headless import/launch, Windows export, Web export, and Pages deployment all passed; the Windows+Web artifact was retained. The Windows executable still needs a real-machine smoke test. The survivor/zombies and city are still procedural placeholders. Android debug APK export is verified by GitHub Actions (run 53070865150); physical-device installation, touch UX and performance testing remain. No finished AAA release is claimed.
