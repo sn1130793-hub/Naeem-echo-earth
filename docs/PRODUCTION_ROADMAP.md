@@ -17,11 +17,12 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - [x] Add HUD feedback for reload start/completion and empty-ammo states (Godot, Windows/Web, Android and Pages workflows passed on commit 8fd10ee5; runs 53085696852, 53085696800, 53085696829 and 53085696949)
 - [x] Verify latest Godot headless import and main-scene launch after stamina and pause-menu changes (GitHub Actions passed)
 - [ ] Playtest desktop controls and touch controls on real devices
-- [x] Add cross-platform pause/resume menu (GitHub Actions passed); [x] release held movement/fire inputs when pausing (commit 466fd47b; validation pending); [ ] settings and tutorial flow remain
+- [x] Add cross-platform pause/resume menu (GitHub Actions passed); [x] release held movement/fire inputs when pausing (commit 466fd47b; Godot, Windows/Web, Android and Pages workflows passed on commit 31e1cbfa); [ ] settings and tutorial flow remain
 
 ### Gate 2 — Production art
 - [ ] Replace survivor placeholder with a licensed rigged character and locomotion/aim/reload/death animations
 - [x] Generate an original procedural Blender survivor GLB as a CI artifact (first successful export on commit 4034da03; artifact retained for 30 days); [ ] inspect in Blender/Godot, rig/animate, and integrate into gameplay
+- [x] Add procedural zombie leg gait animation synced to movement (commit e3042e26; CI validation pending)
 - [ ] Add at least three distinct rigged zombie variants and hit/death animations
 - [ ] Replace blockout buildings, road props and vehicles with modular production assets
 - [ ] Add weapon meshes, muzzle/impact effects and animation
@@ -55,3 +56,8 @@ The repository currently contains a playable greybox prototype and a successful 
 
 ## Latest gameplay update
 - Wave-clear intermissions now grant +24 reserve ammo and restore up to 10 health exactly once per cleared wave. The reward is sent through existing HUD signals. Commit: `31e1cbfad6a196ee17b9a4fa8a303fd5a7a05229`. Automated validation is pending; do not treat this feature as verified until Godot, Windows/Web and Android workflows pass.
+
+
+## Latest verified progress
+- Commit `31e1cbfad6a196ee17b9a4fa8a303fd5a7a05229` passed Godot project check (run 53127086370), Web deployment (53127086320), Android APK export (53127086295), and Windows/Web builds (53127086294). The wave-clear reward is validated by those workflows.
+- Commit `e3042e26878dfe651b1222e8634318f18388a8fd` adds a simple leg gait to the procedural zombies. Its automated validation is pending; this is not a rigged animation system.
