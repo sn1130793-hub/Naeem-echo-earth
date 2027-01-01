@@ -118,9 +118,9 @@ func _set_paused(value: bool) -> void:
         pause_panel.hide()
     pause_changed.emit(is_paused)
 
-func set_status(health: float, wave: int, kills: int) -> void:
+func set_status(health: float, wave: int, kills: int, zombies_remaining: int = 0) -> void:
     if is_instance_valid(status_label):
-        status_label.text = "ECHO EARTH     WAVE: %d     ELIMINATIONS: %d" % [wave, kills]
+        status_label.text = "ECHO EARTH     WAVE: %d     ELIMINATIONS: %d     HOSTILES: %d" % [wave, kills, zombies_remaining]
     if is_instance_valid(health_bar):
         health_bar.value = health
 
