@@ -473,14 +473,21 @@ func _add_city_dressing() -> void:
         Vector3(-55.0, 0.0, 22.0), Vector3(55.0, 0.0, -22.0)
     ]
     for index in range(barricade_spots.size()):
-        var barrier := MeshInstance3D.new()
+        var barrier := StaticBody3D.new()
         barrier.name = "Roadblock_%02d" % (index + 1)
-        var barrier_mesh := BoxMesh.new()
-        barrier_mesh.size = Vector3(4.2, 0.9, 0.72)
-        barrier.mesh = barrier_mesh
         barrier.position = barricade_spots[index] + Vector3(0.0, 0.45, 0.0)
         barrier.rotation.y = [0.12, -0.18, 0.35, -0.35, 1.2, -1.2][index]
-        barrier.material_override = concrete
+        var barrier_shape := CollisionShape3D.new()
+        var barrier_box := BoxShape3D.new()
+        barrier_box.size = Vector3(4.2, 0.9, 0.72)
+        barrier_shape.shape = barrier_box
+        barrier.add_child(barrier_shape)
+        var barrier_mesh_node := MeshInstance3D.new()
+        var barrier_mesh := BoxMesh.new()
+        barrier_mesh.size = barrier_box.size
+        barrier_mesh_node.mesh = barrier_mesh
+        barrier_mesh_node.material_override = concrete
+        barrier.add_child(barrier_mesh_node)
         add_child(barrier)
         for stripe_index in range(3):
             var stripe := MeshInstance3D.new()
@@ -531,9 +538,16 @@ func _add_city_dressing() -> void:
         Vector3(-43.0, 0.0, 15.0), Vector3(43.0, 0.0, -15.0)
     ]
     for index in range(drum_spots.size()):
-        var drum := Node3D.new()
+        var drum := StaticBody3D.new()
         drum.name = "HazardDrum_%02d" % (index + 1)
         drum.position = drum_spots[index]
+        var drum_shape := CollisionShape3D.new()
+        var drum_cylinder := CylinderShape3D.new()
+        drum_cylinder.radius = 0.46
+        drum_cylinder.height = 1.05
+        drum_shape.shape = drum_cylinder
+        drum_shape.position.y = 0.53
+        drum.add_child(drum_shape)
         var body := MeshInstance3D.new()
         var body_mesh := CylinderMesh.new()
         body_mesh.top_radius = 0.42
