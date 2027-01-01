@@ -2,6 +2,9 @@ name: Kaggle GPU (T4 x2)
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/kaggle-gpu.yml"
 
 permissions:
   contents: read
