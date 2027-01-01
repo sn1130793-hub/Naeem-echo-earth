@@ -405,7 +405,17 @@ func _find_open_spawn(min_distance: float, max_distance: float) -> Vector3:
                 blocked = true
                 break
         if not blocked:
-            return candidate
+            # Avoid spawning zombies inside vehicles, roadblocks, drums or other
+            # collision props; the building AABB check above alone misses them.
+            var spawn_shape := SphereShape3D.new()
+            spawn_shape.radius = 0.85
+            var spawn_query := PhysicsShapeQueryParameters3D.new()
+            spawn_query.shape = spawn_shape
+            spawn_query.transform = Transform3D(Basis.IDENTITY, candidate + Vector3.UP)
+            spawn_query.collision_mask = 1
+            var overlaps := get_world_3d().direct_space_state.intersect_shape(spawn_query, 8)
+            if overlaps.is_empty():
+                return candidate
     var fallback_angle := rng.randf_range(0.0, TAU)
     var fallback_distance := max_distance
     return Vector3(cos(fallback_angle) * fallback_distance, 0.0, sin(fallback_angle) * fallback_distance)
