@@ -39,7 +39,10 @@ var muzzle_light: OmniLight3D
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 
+@export_enum("rookie", "medic", "scout", "vanguard", "engineer") var hero_id := "rookie"
+
 func _ready() -> void:
+    _apply_hero_profile()
     health = max_health
     magazine = magazine_size
     reserve_ammo = starting_reserve
@@ -52,6 +55,31 @@ func _ready() -> void:
     stamina_changed.emit(stamina, max_stamina)
     if not OS.has_feature("android"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _apply_hero_profile() -> void:
+    match hero_id:
+        "medic":
+            max_health = 125.0
+            walk_speed = 4.8
+            shot_damage = 38.0
+        "scout":
+            max_health = 90.0
+            walk_speed = 6.2
+            sprint_speed = 9.2
+            shot_damage = 40.0
+        "vanguard":
+            max_health = 145.0
+            walk_speed = 4.5
+            sprint_speed = 7.2
+            shot_damage = 48.0
+        "engineer":
+            max_health = 105.0
+            magazine_size = 30
+            starting_reserve = 150
+            shot_damage = 40.0
+        _:
+            max_health = 100.0
+            shot_damage = 42.0
 
 func _setup_inputs() -> void:
     _add_key_action("move_forward", KEY_W)
@@ -85,7 +113,17 @@ func _add_mouse_action(action: String, button: int) -> void:
         InputMap.action_add_event(action, event)
 
 func _build_survivor_visual() -> void:
-    var jacket := _material(Color(0.16, 0.22, 0.19), 0.88)
+    var jacket_color := Color(0.16, 0.22, 0.19)
+    match hero_id:
+        "medic":
+            jacket_color = Color(0.12, 0.34, 0.29)
+        "scout":
+            jacket_color = Color(0.35, 0.28, 0.14)
+        "vanguard":
+            jacket_color = Color(0.30, 0.12, 0.11)
+        "engineer":
+            jacket_color = Color(0.12, 0.23, 0.38)
+    var jacket := _material(jacket_color, 0.88)
     var trousers := _material(Color(0.12, 0.15, 0.14), 0.92)
     var skin := _material(Color(0.58, 0.39, 0.27), 0.8)
     var gear := _material(Color(0.055, 0.07, 0.065), 0.55, 0.35)
