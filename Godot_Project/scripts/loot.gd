@@ -42,5 +42,9 @@ func _on_body_entered(body: Node3D) -> void:
     if loot_type == LootType.AMMO:
         body.add_ammo(amount)
     else:
+        # Keep medkits in the world when the survivor is already at full health.
+        # This prevents wasting a healing pickup before it can provide any value.
+        if body.health >= body.max_health:
+            return
         body.heal(float(amount))
     queue_free()
