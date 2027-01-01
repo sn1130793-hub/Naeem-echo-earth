@@ -32,7 +32,8 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - [ ] Inventory, weapon switching, loot interaction and healing feedback
 - [ ] Navigation/pathfinding and robust zombie obstacle handling
 - [ ] Save/load, settings, audio controls and quality presets
-- [ ] Mission/objective loop and balanced wave progression
+- [x] Add a one-time wave-clear survival reward (+24 reserve ammo and up to +10 health) during each intermission (commit 31e1cbfa; CI validation pending)
+- [ ] Expand mission/objective loop and balance wave progression
 
 ### Gate 4 — Platform release
 - [x] Windows export artifact generated and retained by GitHub Actions; [ ] launch/smoke-test on a real Windows machine
@@ -50,3 +51,7 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 
 ## Current honest status
 The repository currently contains a playable greybox prototype and a successful GitHub Pages Web deployment. Latest fully verified gameplay-code baseline remains commit 2196e1a4228fa14504c4418fae27de2e031ef03d: Godot headless import/main-scene launch passed (run 53075934518), Windows/Web exports passed (run 53075934495), Android debug APK export passed (run 53075934496), and GitHub Pages deployment passed (run 53075934525). A subsequent reload/empty-ammo feedback improvement was committed in 00dec2fd, f1161190 and 8fd10ee5; the four validation workflows for final code commit 8fd10ee5 were still in progress when this roadmap was written. Subsequent asset-pipeline commits 6c7d0526, 14fe3e7e, c8cb4eb9 and 4034da03 do not change Godot gameplay files; the 3D Survivor workflow initially failed on 14fe3e7e, then passed on 4034da03 after installing NumPy, producing artifact ECHO-EARTH-3D-SURVIVOR (372,989 bytes, artifact ID 18378010506). The latest retained Windows/Web artifact is ECHO-EARTH-WINDOWS-AND-WEB (run 53075934495); the latest retained Android artifact is ECHO-EARTH-ANDROID-DEBUG-APK (run 53075934496). Pickup feedback for ammo and health is implemented. The Windows executable still needs a real-machine smoke test; the Android debug APK still needs physical-device installation, touch UX and performance testing. The survivor/zombies and city are still procedural placeholders. An original procedural Blender survivor GLB has now been generated successfully and retained as a GitHub Actions artifact; it is not rigged or animated, has not yet been reviewed in-engine, and is not integrated into gameplay. Mission flow, settings/tutorial, production art and full zombie navigation remain unfinished. No finished AAA release is claimed.
+
+
+## Latest gameplay update
+- Wave-clear intermissions now grant +24 reserve ammo and restore up to 10 health exactly once per cleared wave. The reward is sent through existing HUD signals. Commit: `31e1cbfad6a196ee17b9a4fa8a303fd5a7a05229`. Automated validation is pending; do not treat this feature as verified until Godot, Windows/Web and Android workflows pass.
