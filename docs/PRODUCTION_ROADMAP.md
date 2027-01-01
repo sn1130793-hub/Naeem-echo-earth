@@ -12,10 +12,11 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - [x] Sprint stamina drain/recovery and HUD meter
 - [x] Live remaining-hostile counter in the survival HUD (CI passed on commit 7e4e653f)
 - [x] Add next-wave intermission countdown to the HUD (Godot, Windows/Web export, and Android APK workflows passed on commit 428ed0fa; Pages deploy was still running at last check)
-- [x] Show the live wave objective and area-secured state in the HUD (committed; CI verification pending)
+- [x] Show the live wave objective and area-secured state in the HUD (verified by successful Godot, Windows/Web, Android and Pages workflows on commit 2196e1a4)
+- [x] Show short pickup feedback for ammo and actual health restored (verified by successful Godot, Windows/Web, Android and Pages workflows on commit 2196e1a4)
 - [x] Verify latest Godot headless import and main-scene launch after stamina and pause-menu changes (GitHub Actions passed)
 - [ ] Playtest desktop controls and touch controls on real devices
-- [x] Add cross-platform pause/resume menu (GitHub Actions passed); [ ] settings and objective/tutorial flow remain
+- [x] Add cross-platform pause/resume menu (GitHub Actions passed); [ ] settings and tutorial flow remain
 
 ### Gate 2 — Production art
 - [ ] Replace survivor placeholder with a licensed rigged character and locomotion/aim/reload/death animations
@@ -46,4 +47,4 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - Use only original or properly licensed redistributable assets. Never commit API tokens, passwords, signing keys or keystores.
 
 ## Current honest status
-The repository currently contains a playable greybox prototype and a successful GitHub Pages Web deployment. Latest gameplay code commit before the live mission-objective HUD change: 428ed0fa230dcaafbaec5b756b589e2bbdca1a34. Godot headless import/launch, Windows/Web exports, and Android debug APK export passed on that commit; the Pages deployment was still running at the last check. The objective HUD change is committed after that baseline and its workflows are pending. The Windows executable still needs a real-machine smoke test. The survivor/zombies and city are still procedural placeholders. Android debug APK export is verified by GitHub Actions (run 53070865150); physical-device installation, touch UX and performance testing remain. No finished AAA release is claimed.
+The repository currently contains a playable greybox prototype and a successful GitHub Pages Web deployment. Latest verified code commit: 2196e1a4228fa14504c4418fae27de2e031ef03d. On this exact commit, Godot headless import/main-scene launch passed (run 53075934518), Windows/Web exports passed (run 53075934495), Android debug APK export passed (run 53075934496), and GitHub Pages deployment passed (run 53075934525). The latest retained Windows/Web artifact is ECHO-EARTH-WINDOWS-AND-WEB (run 53075934495); the latest retained Android artifact is ECHO-EARTH-ANDROID-DEBUG-APK (run 53075934496). Pickup feedback for ammo and health is implemented. The Windows executable still needs a real-machine smoke test; the Android debug APK still needs physical-device installation, touch UX and performance testing. The survivor/zombies and city are still procedural placeholders, and mission flow, settings/tutorial, production art and full zombie navigation remain unfinished. No finished AAA release is claimed.
