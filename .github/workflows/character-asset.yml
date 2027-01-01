@@ -1,0 +1,35 @@
+name: ECHO EARTH - 3D Survivor Asset
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/create_survivor.py"
+      - ".github/workflows/character-asset.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-survivor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Generate original 3D survivor model
+        run: |
+          mkdir -p dist/character
+          blender --background --python tools/create_survivor.py -- --output dist/character/ECHO_EARTH_SURVIVOR.glb
+          test -s dist/character/ECHO_EARTH_SURVIVOR.glb
+      - name: Upload 3D character asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-EARTH-3D-SURVIVOR
+          path: dist/character/ECHO_EARTH_SURVIVOR.glb
+          if-no-files-found: error
+          retention-days: 30
