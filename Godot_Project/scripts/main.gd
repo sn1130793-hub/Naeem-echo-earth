@@ -135,6 +135,7 @@ func _build_city() -> void:
     _add_road_markings()
     _add_street_lights()
     _add_wrecked_vehicles()
+    _add_city_dressing()
 
     for x in range(-4, 5):
         for z in range(-4, 5):
@@ -447,3 +448,108 @@ func _on_pause_changed(paused: bool) -> void:
 func _restart_game() -> void:
     get_tree().paused = false
     get_tree().reload_current_scene()
+
+
+# Original procedural street dressing: barricades, warning drums and rubble.
+# These lightweight meshes add readable survival-world detail without external assets.
+func _add_city_dressing() -> void:
+    var concrete := StandardMaterial3D.new()
+    concrete.albedo_color = Color(0.22, 0.24, 0.22)
+    concrete.roughness = 0.96
+    var rust := StandardMaterial3D.new()
+    rust.albedo_color = Color(0.28, 0.12, 0.065)
+    rust.metallic = 0.42
+    rust.roughness = 0.78
+    var hazard := StandardMaterial3D.new()
+    hazard.albedo_color = Color(0.92, 0.48, 0.08)
+    hazard.emission_enabled = true
+    hazard.emission = Color(0.42, 0.12, 0.015)
+    hazard.emission_energy_multiplier = 0.55
+
+    # Broken concrete roadblocks frame the playable district without closing the centre.
+    var barricade_spots: Array[Vector3] = [
+        Vector3(-31.0, 0.0, -8.0), Vector3(31.0, 0.0, 8.0),
+        Vector3(-8.0, 0.0, 55.0), Vector3(8.0, 0.0, -55.0),
+        Vector3(-55.0, 0.0, 22.0), Vector3(55.0, 0.0, -22.0)
+    ]
+    for index in range(barricade_spots.size()):
+        var barrier := MeshInstance3D.new()
+        barrier.name = "Roadblock_%02d" % (index + 1)
+        var barrier_mesh := BoxMesh.new()
+        barrier_mesh.size = Vector3(4.2, 0.9, 0.72)
+        barrier.mesh = barrier_mesh
+        barrier.position = barricade_spots[index] + Vector3(0.0, 0.45, 0.0)
+        barrier.rotation.y = [0.12, -0.18, 0.35, -0.35, 1.2, -1.2][index]
+        barrier.material_override = concrete
+        add_child(barrier)
+        for stripe_index in range(3):
+            var stripe := MeshInstance3D.new()
+            var stripe_mesh := BoxMesh.new()
+            stripe_mesh.size = Vector3(0.72, 0.94, 0.035)
+            stripe.mesh = stripe_mesh
+            stripe.position = Vector3(-1.35 + stripe_index * 1.35, 0.0, -0.38)
+            stripe.material_override = hazard
+            barrier.add_child(stripe)
+
+    # Scattered rubble gives the empty road edges a lived-in, abandoned-city silhouette.
+    var rubble_spots: Array[Vector3] = [
+        Vector3(-7.0, 0.0, -34.0), Vector3(8.0, 0.0, 36.0),
+        Vector3(-36.0, 0.0, 5.0), Vector3(37.0, 0.0, -8.0),
+        Vector3(-24.0, 0.0, 43.0), Vector3(24.0, 0.0, -43.0),
+        Vector3(-48.0, 0.0, -34.0), Vector3(48.0, 0.0, 34.0)
+    ]
+    for index in range(rubble_spots.size()):
+        var pile := Node3D.new()
+        pile.name = "StreetRubble_%02d" % (index + 1)
+        pile.position = rubble_spots[index]
+        for piece_index in range(5):
+            var chunk := MeshInstance3D.new()
+            var chunk_mesh := BoxMesh.new()
+            chunk_mesh.size = Vector3(
+                rng.randf_range(0.35, 1.15),
+                rng.randf_range(0.18, 0.62),
+                rng.randf_range(0.3, 0.95)
+            )
+            chunk.mesh = chunk_mesh
+            chunk.position = Vector3(
+                rng.randf_range(-1.1, 1.1),
+                chunk_mesh.size.y * 0.5,
+                rng.randf_range(-0.9, 0.9)
+            )
+            chunk.rotation = Vector3(
+                rng.randf_range(-0.18, 0.18),
+                rng.randf_range(-PI, PI),
+                rng.randf_range(-0.18, 0.18)
+            )
+            chunk.material_override = concrete if piece_index % 2 == 0 else rust
+            pile.add_child(chunk)
+        add_child(pile)
+
+    # Toxic-orange warning drums provide colour contrast and navigational landmarks.
+    var drum_spots: Array[Vector3] = [
+        Vector3(-14.0, 0.0, -39.0), Vector3(14.0, 0.0, 39.0),
+        Vector3(-43.0, 0.0, 15.0), Vector3(43.0, 0.0, -15.0)
+    ]
+    for index in range(drum_spots.size()):
+        var drum := Node3D.new()
+        drum.name = "HazardDrum_%02d" % (index + 1)
+        drum.position = drum_spots[index]
+        var body := MeshInstance3D.new()
+        var body_mesh := CylinderMesh.new()
+        body_mesh.top_radius = 0.42
+        body_mesh.bottom_radius = 0.46
+        body_mesh.height = 1.05
+        body.mesh = body_mesh
+        body.position.y = 0.53
+        body.material_override = rust
+        drum.add_child(body)
+        var band := MeshInstance3D.new()
+        var band_mesh := CylinderMesh.new()
+        band_mesh.top_radius = 0.435
+        band_mesh.bottom_radius = 0.455
+        band_mesh.height = 0.16
+        band.mesh = band_mesh
+        band.position.y = 0.68
+        band.material_override = hazard
+        drum.add_child(band)
+        add_child(drum)
