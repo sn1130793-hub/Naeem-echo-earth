@@ -10,7 +10,8 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - [x] Health, pickups, restart and basic touch controls
 - [x] Procedural city blockout, lighting, fog, road props and abandoned vehicles
 - [x] Sprint stamina drain/recovery and HUD meter
-- [x] Live remaining-hostile counter in the survival HUD (code committed; CI verification pending)
+- [x] Live remaining-hostile counter in the survival HUD (CI passed on commit 7e4e653f)
+- [ ] Add next-wave intermission countdown to the HUD (committed; CI verification pending)
 - [x] Verify latest Godot headless import and main-scene launch after stamina and pause-menu changes (GitHub Actions passed)
 - [ ] Playtest desktop controls and touch controls on real devices
 - [x] Add cross-platform pause/resume menu (GitHub Actions passed); [ ] settings and objective/tutorial flow remain
@@ -44,4 +45,4 @@ This is the active production plan for the Godot 4.8 project. The target is a th
 - Use only original or properly licensed redistributable assets. Never commit API tokens, passwords, signing keys or keystores.
 
 ## Current honest status
-The repository currently contains a playable greybox prototype and a successful GitHub Pages Web deployment. Latest verified baseline before the live-hostile HUD change: Godot headless import/launch, Windows export, Web export, and Pages deployment passed on commit f898c0b6b2322c6fb52e966241b6e508df3cf9cd. The live-hostile HUD change is committed after that baseline; its new CI runs must pass before it is considered verified. The Windows executable still needs a real-machine smoke test. The survivor/zombies and city are still procedural placeholders. Android debug APK export is verified by GitHub Actions (run 53070865150); physical-device installation, touch UX and performance testing remain. No finished AAA release is claimed.
+The repository currently contains a playable greybox prototype and a successful GitHub Pages Web deployment. Latest verified code commit before the next-wave countdown change: 7e4e653fa3d98755b990c45205af21f802ed0998. Godot headless import/launch, Windows export, Web export, Pages deployment, and Android debug APK export passed on that commit. The next-wave countdown change is committed after that baseline; its new CI runs must pass before it is considered verified. The Windows executable still needs a real-machine smoke test. The survivor/zombies and city are still procedural placeholders. Android debug APK export is verified by GitHub Actions (run 53070865150); physical-device installation, touch UX and performance testing remain. No finished AAA release is claimed.
