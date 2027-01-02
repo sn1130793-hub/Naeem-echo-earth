@@ -19,6 +19,7 @@ var pickup_label: Label
 var pickup_message_timer := 0.0
 var game_over_panel: PanelContainer
 var pause_panel: PanelContainer
+var settings_panel: PanelContainer
 var is_paused := false
 
 func _ready() -> void:
@@ -153,8 +154,8 @@ func _set_paused(value: bool) -> void:
             pause_panel = PanelContainer.new()
             pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
             pause_panel.position = Vector2(-170, -105)
-            pause_panel.size = Vector2(340, 210)
-            pause_panel.custom_minimum_size = Vector2(340, 210)
+            pause_panel.size = Vector2(340, 260)
+            pause_panel.custom_minimum_size = Vector2(340, 260)
             add_child(pause_panel)
             var layout := VBoxContainer.new()
             layout.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -171,9 +172,15 @@ func _set_paused(value: bool) -> void:
             resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
             resume.pressed.connect(func(): _set_paused(false))
             layout.add_child(resume)
+            var settings := Button.new()
+            settings.text = "SETTINGS"
+            settings.custom_minimum_size = Vector2(220, 44)
+            settings.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+            settings.pressed.connect(_toggle_settings)
+            layout.add_child(settings)
             var restart := Button.new()
             restart.text = "RESTART"
-            restart.custom_minimum_size = Vector2(220, 48)
+            restart.custom_minimum_size = Vector2(220, 44)
             restart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
             restart.pressed.connect(func(): restart_requested.emit())
             layout.add_child(restart)
@@ -262,6 +269,66 @@ func show_game_over() -> void:
     restart.add_theme_font_size_override("font_size", 22)
     restart.pressed.connect(func(): restart_requested.emit())
     layout.add_child(restart)
+
+func _toggle_settings() -> void:
+    if is_instance_valid(settings_panel):
+        settings_panel.visible = not settings_panel.visible
+        return
+    settings_panel = PanelContainer.new()
+    settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    settings_panel.position = Vector2(-190, -145)
+    settings_panel.size = Vector2(380, 290)
+    settings_panel.custom_minimum_size = Vector2(380, 290)
+    add_child(settings_panel)
+    var layout := VBoxContainer.new()
+    layout.add_theme_constant_override("separation", 12)
+    settings_panel.add_child(layout)
+
+    var title := Label.new()
+    title.text = "GAME SETTINGS"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 24)
+    layout.add_child(title)
+
+    var audio_bus := AudioServer.get_bus_index("Master")
+    var volume_label := Label.new()
+    volume_label.text = "MASTER VOLUME"
+    layout.add_child(volume_label)
+    var volume := HSlider.new()
+    volume.min_value = 0.0
+    volume.max_value = 1.0
+    volume.step = 0.05
+    volume.value = db_to_linear(AudioServer.get_bus_volume_db(audio_bus)) if audio_bus >= 0 else 0.8
+    volume.custom_minimum_size = Vector2(300, 28)
+    volume.value_changed.connect(func(value: float):
+        if audio_bus >= 0:
+            AudioServer.set_bus_volume_db(audio_bus, linear_to_db(maxf(value, 0.001)))
+            AudioServer.set_bus_mute(audio_bus, value <= 0.001)
+    )
+    layout.add_child(volume)
+
+    var fullscreen := CheckButton.new()
+    fullscreen.text = "FULLSCREEN"
+    fullscreen.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+    fullscreen.toggled.connect(func(enabled: bool):
+        DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED)
+    )
+    layout.add_child(fullscreen)
+
+    var controls_help := Label.new()
+    controls_help.text = "WASD / TOUCH: MOVE    •    SHIFT: SPRINT\nMOUSE / RIGHT TOUCH: AIM    •    FIRE: SHOOT\nR: RELOAD    •    ESC: RELEASE CURSOR"
+    controls_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    controls_help.custom_minimum_size = Vector2(330, 72)
+    controls_help.add_theme_font_size_override("font_size", 13)
+    layout.add_child(controls_help)
+
+    var close := Button.new()
+    close.text = "BACK"
+    close.custom_minimum_size = Vector2(180, 42)
+    close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    close.pressed.connect(func(): settings_panel.hide())
+    layout.add_child(close)
+
 
 func _create_touch_controls(root: Control) -> void:
     controls = Control.new()
