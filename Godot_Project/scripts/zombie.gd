@@ -32,6 +32,7 @@ var stuck_timer := 0.0
 var last_position := Vector3.ZERO
 @export var steering_refresh_interval := 0.16
 var steering_refresh_timer := 0.0
+var imported_model_animation: AnimationPlayer
 var cached_steering := Vector3.ZERO
 
 func _ready() -> void:
@@ -44,6 +45,18 @@ func _ready() -> void:
     _build_zombie_visual()
 
 func _build_zombie_visual() -> void:
+    var model_path := "res://assets/characters/boss_brute.glb" if is_boss else "res://assets/characters/zombie_walker.glb"
+    if ResourceLoader.exists(model_path):
+        var model_scene := load(model_path) as PackedScene
+        if model_scene != null:
+            var model := model_scene.instantiate()
+            model.name = "AnimatedInfected"
+            add_child(model)
+            ($Body as MeshInstance3D).visible = false
+            imported_model_animation = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+            if is_instance_valid(imported_model_animation) and imported_model_animation.has_animation("Run"):
+                imported_model_animation.play("Run")
+            return
     base_material = StandardMaterial3D.new()
     base_material.albedo_color = Color(0.24, 0.34, 0.23) if not is_boss else Color(0.34, 0.075, 0.045)
     base_material.roughness = 0.96
@@ -93,6 +106,10 @@ func _add_capsule(node_name: String, radius: float, height: float, at: Vector3, 
 
 func _process(delta: float) -> void:
     anim_time += delta
+    if is_instance_valid(imported_model_animation):
+        var desired_animation := "Run" if Vector2(velocity.x, velocity.z).length() > 0.12 else "Idle"
+        if imported_model_animation.has_animation(desired_animation) and imported_model_animation.current_animation != desired_animation:
+            imported_model_animation.play(desired_animation)
     hit_flash = maxf(0.0, hit_flash - delta)
     if is_instance_valid(body_visual):
         body_visual.position.y = sin(anim_time * 7.0) * 0.025
