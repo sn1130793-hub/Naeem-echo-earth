@@ -188,7 +188,7 @@ func _select_hero(index: int) -> void:
     detail_label.text = "%s  •  %s\n%s" % [hero.name, hero.role, hero.stats]
 
     for i in range(hero_buttons.size()):
-        hero_buttons[i].button_pressed = false
+        hero_buttons[i].button_pressed = i == selected_index
         hero_buttons[i].modulate = Color(0.68, 0.76, 0.78) if i != selected_index else Color(0.72, 1.0, 0.82)
 
     if is_instance_valid(preview_model):
