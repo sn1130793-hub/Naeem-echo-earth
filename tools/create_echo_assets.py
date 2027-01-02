@@ -181,7 +181,6 @@ def animate(rig, infected=False):
             for pb in (spine,head,root):
                 pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=pb.name)
         action.use_fake_user = True
-        action.frame_range = (1, max(frame for frame,_ in spec["frames"]))
     rig.animation_data.action = bpy.data.actions.get("Idle")
 
 def build_character(filename, label, palette, infected=False, boss=False):
