@@ -3,6 +3,7 @@ class_name EchoZombie
 
 signal killed
 signal boss_health_changed(current: float, maximum: float)
+signal boss_enraged
 
 @export var max_health := 100.0
 @export var move_speed := 2.3
@@ -341,6 +342,7 @@ func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
             attack_damage *= 1.25
             attack_cooldown = maxf(0.62, attack_cooldown * 0.72)
             hit_stun_duration *= 0.8
+            boss_enraged.emit()
         boss_health_changed.emit(maxf(0.0, health), max_health)
     hit_flash = 0.12
     if is_instance_valid(target):
