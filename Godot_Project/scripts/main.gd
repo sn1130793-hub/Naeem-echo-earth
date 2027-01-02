@@ -78,7 +78,15 @@ func _process(delta: float) -> void:
                 _spawn_loot()
     elif is_instance_valid(hud):
         hud.set_intermission(0.0)
-        hud.set_objective("OBJECTIVE: ELIMINATE ALL HOSTILES — %d REMAINING" % remaining_hostiles)
+        var boss_alive := false
+        for hostile in get_tree().get_nodes_in_group("zombies"):
+            if is_instance_valid(hostile) and hostile.get("is_boss") == true:
+                boss_alive = true
+                break
+        if boss_alive:
+            hud.set_objective("BOSS OBJECTIVE: DEFEAT THE MUTANT — %d HOSTILES REMAIN" % remaining_hostiles)
+        else:
+            hud.set_objective("OBJECTIVE: ELIMINATE ALL HOSTILES — %d REMAINING" % remaining_hostiles)
     if is_instance_valid(hud) and is_instance_valid(player):
         hud.set_status(player.health, wave, kills, remaining_hostiles, player.max_health)
         hud.set_stamina(player.stamina, player.max_stamina)
