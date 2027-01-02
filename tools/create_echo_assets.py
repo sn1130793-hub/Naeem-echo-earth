@@ -110,15 +110,16 @@ def animate(rig, infected=False):
     """Author a compact, reusable full-body animation set for the exported GLB."""
     rig.animation_data_create()
     clips = {
-        "Idle": {"frames": [(1,0.0),(7,1.0),(13,0.0),(19,-1.0),(25,0.0)], "leg":0.025, "arm":0.035, "sway":0.035, "breath":0.018},
-        "Walk": {"frames": [(1,0.0),(7,1.0),(13,0.0),(19,-1.0),(25,0.0)], "leg":0.48, "arm":0.30, "sway":0.075, "breath":0.0},
-        "Run": {"frames": [(1,0.0),(7,1.0),(13,0.0),(19,-1.0),(25,0.0)], "leg":0.82, "arm":0.58, "sway":0.13, "breath":0.0},
+        "Idle": {"frames": [(1,0.0),(7,1.0),(13,0.0),(19,-1.0),(25,0.0)], "leg":0.035, "arm":0.055, "sway":0.045, "breath":0.028},
+        "Walk": {"frames": [(1,0.0),(7,1.0),(13,0.0),(19,-1.0),(25,0.0)], "leg":0.58, "arm":0.42, "sway":0.095, "breath":0.0},
+        "Run": {"frames": [(1,0.0),(7,1.0),(13,0.0),(19,-1.0),(25,0.0)], "leg":1.02, "arm":0.72, "sway":0.16, "breath":0.0},
     }
-    # Short authored one-shots: forward strike, recoil, collapse and weapon handling.
-    clips["Attack"] = {"frames":[(1,0.0),(5,1.0),(9,0.25),(13,0.0)], "one_shot":"attack"}
-    clips["Hit"] = {"frames":[(1,0.0),(3,1.0),(8,0.25),(12,0.0)], "one_shot":"hit"}
-    clips["Death"] = {"frames":[(1,0.0),(8,1.0),(18,1.0)], "one_shot":"death"}
-    clips["Reload"] = {"frames":[(1,0.0),(8,1.0),(16,0.35),(24,0.0)], "one_shot":"reload"}
+    # Authored one-shots use anticipation, impact and recovery poses instead
+    # of a single exaggerated pose, giving the rig readable action timing.
+    clips["Attack"] = {"frames":[(1,0.0),(3,-0.22),(6,1.0),(9,0.62),(13,-0.16),(17,0.0)], "one_shot":"attack"}
+    clips["Hit"] = {"frames":[(1,0.0),(3,1.0),(6,0.48),(10,-0.12),(14,0.0)], "one_shot":"hit"}
+    clips["Death"] = {"frames":[(1,0.0),(5,0.38),(10,1.0),(22,1.0)], "one_shot":"death"}
+    clips["Reload"] = {"frames":[(1,0.0),(6,0.35),(12,1.0),(19,0.72),(27,0.18),(32,0.0)], "one_shot":"reload"}
     for action_name, spec in clips.items():
         action = bpy.data.actions.new(action_name)
         rig.animation_data.action = action
@@ -133,13 +134,18 @@ def animate(rig, infected=False):
                     pb.rotation_euler = (0.0,0.0,0.0)
                 if "one_shot" not in spec:
                     thigh.rotation_euler.x = phase * spec["leg"] * sign
-                    shin.rotation_euler.x = max(0.0, phase * spec["leg"] * sign) * 0.55
+                    # Bend the trailing knee more than the planted knee for a
+                    # clearer foot-lift silhouette through the gait cycle.
+                    shin.rotation_euler.x = max(0.0, phase * spec["leg"] * sign) * (0.82 if action_name == "Run" else 0.62)
                     upper.rotation_euler.x = -phase * spec["arm"] * sign
-                    fore.rotation_euler.x = -phase * spec["arm"] * 0.28
+                    fore.rotation_euler.x = -phase * spec["arm"] * (0.42 if action_name == "Run" else 0.32)
+                    upper.rotation_euler.z = phase * 0.055 * sign
                 elif spec["one_shot"] == "attack":
-                    upper.rotation_euler.x = -phase * (0.95 if side == "R" else 0.48)
-                    fore.rotation_euler.x = -phase * (0.72 if side == "R" else 0.25)
-                    thigh.rotation_euler.x = -phase * 0.12 * sign
+                    upper.rotation_euler.x = -phase * (1.08 if side == "R" else 0.58)
+                    fore.rotation_euler.x = -phase * (0.88 if side == "R" else 0.34)
+                    upper.rotation_euler.z = phase * (0.16 if side == "R" else -0.12)
+                    thigh.rotation_euler.x = -phase * 0.18 * sign
+                    shin.rotation_euler.x = max(0.0, phase) * 0.12
                 elif spec["one_shot"] == "hit":
                     upper.rotation_euler.x = phase * 0.75 * sign
                     fore.rotation_euler.x = phase * 0.30
@@ -149,9 +155,10 @@ def animate(rig, infected=False):
                     thigh.rotation_euler.x = phase * 0.28 * sign
                     shin.rotation_euler.x = -phase * 0.35
                 elif spec["one_shot"] == "reload":
-                    upper.rotation_euler.x = -phase * (0.95 if side == "R" else 0.72)
-                    upper.rotation_euler.z = phase * (0.18 if side == "R" else -0.18)
-                    fore.rotation_euler.x = -phase * (0.72 if side == "R" else 0.48)
+                    upper.rotation_euler.x = -phase * (0.92 if side == "R" else 0.78)
+                    upper.rotation_euler.z = phase * (0.24 if side == "R" else -0.22)
+                    fore.rotation_euler.x = -phase * (0.92 if side == "R" else 0.62)
+                    fore.rotation_euler.z = phase * (0.12 if side == "R" else -0.08)
                 for pb in (thigh,shin,upper,fore):
                     pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=pb.name)
             spine = rig.pose.bones["Spine"]
@@ -162,8 +169,10 @@ def animate(rig, infected=False):
                 pb.rotation_euler = (0.0,0.0,0.0)
             kind = spec.get("one_shot","")
             if kind == "attack":
-                spine.rotation_euler.x = -phase * 0.22
-                head.rotation_euler.x = phase * 0.12
+                spine.rotation_euler.x = -phase * 0.30
+                spine.rotation_euler.y = phase * 0.12
+                head.rotation_euler.x = phase * 0.16
+                head.rotation_euler.y = -phase * 0.08
             elif kind == "hit":
                 spine.rotation_euler.x = phase * 0.42
                 head.rotation_euler.x = -phase * 0.18
@@ -172,8 +181,10 @@ def animate(rig, infected=False):
                 spine.rotation_euler.x = phase * 0.28
                 head.rotation_euler.x = -phase * 0.25
             elif kind == "reload":
-                spine.rotation_euler.x = phase * 0.10
-                head.rotation_euler.x = phase * 0.08
+                spine.rotation_euler.x = phase * 0.16
+                spine.rotation_euler.y = phase * 0.08
+                head.rotation_euler.x = phase * 0.12
+                head.rotation_euler.y = -phase * 0.10
             else:
                 spine.rotation_euler.y = phase * spec["sway"]
                 spine.rotation_euler.x = spec.get("breath",0.0) * (1.0 if phase >= 0 else -1.0)
