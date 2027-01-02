@@ -430,5 +430,6 @@ func apply_damage(amount: float) -> void:
     health_changed.emit(health)
     if health <= 0.0:
         is_dead = true
+        _play_model_animation("Death")
         died.emit()
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
