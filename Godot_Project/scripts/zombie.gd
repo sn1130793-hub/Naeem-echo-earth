@@ -41,6 +41,7 @@ var steering_refresh_timer := 0.0
 var imported_model_animation: AnimationPlayer
 var cached_steering := Vector3.ZERO
 var hit_stun_timer := 0.0
+var boss_enraged := false
 
 func _ready() -> void:
     health = max_health
@@ -294,6 +295,12 @@ func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
     _spawn_damage_number(final_damage, hit_position, is_headshot)
     health -= final_damage
     if is_boss:
+        if not boss_enraged and health <= max_health * 0.5:
+            boss_enraged = true
+            move_speed *= 1.35
+            attack_damage *= 1.25
+            attack_cooldown = maxf(0.62, attack_cooldown * 0.72)
+            hit_stun_duration *= 0.8
         boss_health_changed.emit(maxf(0.0, health), max_health)
     hit_flash = 0.12
     if is_instance_valid(target):
