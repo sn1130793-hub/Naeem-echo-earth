@@ -1,4 +1,4 @@
-name: Kaggle GPU (T4 x2)
+name: Kaggle GPU (T4 x2) — verified PBR generation
 
 on:
   workflow_dispatch:
