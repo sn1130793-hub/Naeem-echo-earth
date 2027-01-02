@@ -182,11 +182,12 @@ func _set_paused(value: bool) -> void:
         pause_panel.hide()
     pause_changed.emit(is_paused)
 
-func set_status(health: float, wave: int, kills: int, zombies_remaining: int = 0) -> void:
+func set_status(health: float, wave: int, kills: int, zombies_remaining: int = 0, health_maximum: float = 100.0) -> void:
     if is_instance_valid(status_label):
         status_label.text = "ECHO EARTH     WAVE: %d     ELIMINATIONS: %d     HOSTILES: %d" % [wave, kills, zombies_remaining]
     if is_instance_valid(health_bar):
-        health_bar.value = health
+        health_bar.max_value = maxf(1.0, health_maximum)
+        health_bar.value = clampf(health, 0.0, health_bar.max_value)
 
 func set_boss_health(current: float, maximum: float) -> void:
     if not is_instance_valid(boss_health_bar) or not is_instance_valid(boss_health_label):
