@@ -86,13 +86,16 @@ func _process(delta: float) -> void:
 
 func _get_hostile_objective(hostiles: Array) -> String:
     var boss_alive := false
+    var valid_hostile_count := 0
     for hostile in hostiles:
-        if is_instance_valid(hostile) and hostile.get("is_boss") == true:
+        if not is_instance_valid(hostile):
+            continue
+        valid_hostile_count += 1
+        if hostile.get("is_boss") == true:
             boss_alive = true
-            break
     if boss_alive:
-        return "BOSS OBJECTIVE: DEFEAT THE MUTANT — %d HOSTILES REMAIN" % hostiles.size()
-    return "OBJECTIVE: ELIMINATE ALL HOSTILES — %d REMAINING" % hostiles.size()
+        return "BOSS OBJECTIVE: DEFEAT THE MUTANT — %d HOSTILES REMAIN" % valid_hostile_count
+    return "OBJECTIVE: ELIMINATE ALL HOSTILES — %d REMAINING" % valid_hostile_count
 
 func _build_environment() -> void:
     var world := WorldEnvironment.new()
