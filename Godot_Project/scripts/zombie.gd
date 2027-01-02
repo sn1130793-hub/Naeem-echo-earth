@@ -19,6 +19,8 @@ var health := 100.0
 @export var is_boss := false
 @export_range(0, 2) var archetype := 0 # 0: walker, 1: runner, 2: brute
 var attack_timer := 0.0
+var attack_windup_timer := 0.0
+var attack_windup_target: Node3D
 var target: Node3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var anim_time := 0.0
@@ -243,9 +245,18 @@ func _physics_process(delta: float) -> void:
         steering_refresh_timer = 0.0
         velocity.x = move_toward(velocity.x, 0.0, move_speed * 5.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, move_speed * 5.0 * delta)
-        if attack_timer <= 0.0 and target.has_method("apply_damage"):
-            target.apply_damage(attack_damage)
+        if attack_windup_timer > 0.0:
+            attack_windup_timer = maxf(0.0, attack_windup_timer - delta)
+            if attack_windup_timer <= 0.0:
+                # Resolve the hit at the end of the attack wind-up, not when
+                # the animation starts, so players get a readable dodge window.
+                if is_instance_valid(attack_windup_target) and attack_windup_target == target and global_position.distance_to(target.global_position) <= attack_range + 0.25 and target.has_method("apply_damage"):
+                    target.apply_damage(attack_damage)
+                attack_windup_target = null
+        elif attack_timer <= 0.0 and target.has_method("apply_damage"):
             attack_timer = attack_cooldown
+            attack_windup_timer = 0.30 if not is_boss else 0.42
+            attack_windup_target = target
             model_action_name = "Attack"
             model_action_timer = 0.58
 
@@ -352,6 +363,9 @@ func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
             velocity += knockback_direction.normalized() * hit_knockback_force * (0.7 if is_boss else 1.0)
             velocity.y = maxf(velocity.y, 0.18)
     hit_stun_timer = maxf(hit_stun_timer, hit_stun_duration * (1.25 if is_boss else 1.0))
+    # A clean hit interrupts a wind-up and prevents a delayed strike after stun.
+    attack_windup_timer = 0.0
+    attack_windup_target = null
     if is_instance_valid(imported_model_animation):
         model_action_name = "Hit"
         model_action_timer = 0.32
