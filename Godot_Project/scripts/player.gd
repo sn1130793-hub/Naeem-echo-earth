@@ -270,6 +270,9 @@ func _process(delta: float) -> void:
     if is_dead:
         return
     _update_cinematic_motion(delta)
+    muzzle_flash_time = maxf(0.0, muzzle_flash_time - delta)
+    if is_instance_valid(muzzle_light):
+        muzzle_light.light_energy = 4.5 if muzzle_flash_time > 0.0 else 0.0
     if is_instance_valid(imported_model_animation):
         var model_speed := Vector2(velocity.x, velocity.z).length()
         var desired_animation := "Reload" if is_reloading else "Idle"
@@ -399,6 +402,8 @@ func shoot() -> void:
     query.exclude = [get_rid()]
     query.collide_with_areas = false
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    var tracer_end: Vector3 = hit.position if not hit.is_empty() else target_point
+    _spawn_bullet_tracer(origin, tracer_end)
     if not hit.is_empty():
         var object: Object = hit.collider
         if object.has_method("take_damage"):
@@ -407,6 +412,27 @@ func shoot() -> void:
             combat_feedback.emit("HEADSHOT!" if is_headshot else "HIT")
     else:
         combat_feedback.emit("")
+
+func _spawn_bullet_tracer(origin: Vector3, endpoint: Vector3) -> void:
+    var tracer := MeshInstance3D.new()
+    tracer.name = "ShotTracer"
+    var line_mesh := ImmediateMesh.new()
+    line_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+    line_mesh.surface_add_vertex(Vector3.ZERO)
+    line_mesh.surface_add_vertex(endpoint - origin)
+    line_mesh.surface_end()
+    var tracer_material := StandardMaterial3D.new()
+    tracer_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    tracer_material.albedo_color = Color(1.0, 0.68, 0.28, 0.92)
+    tracer_material.emission_enabled = true
+    tracer_material.emission = Color(1.0, 0.34, 0.08)
+    tracer_material.emission_energy_multiplier = 3.0
+    tracer_material.no_depth_test = true
+    line_mesh.surface_set_material(0, tracer_material)
+    tracer.mesh = line_mesh
+    add_child(tracer)
+    tracer.global_position = origin
+    get_tree().create_timer(0.055).timeout.connect(tracer.queue_free)
 
 func reload_weapon() -> void:
     if is_reloading or magazine >= magazine_size or is_dead:
