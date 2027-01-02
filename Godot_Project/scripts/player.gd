@@ -127,9 +127,8 @@ func _build_survivor_visual() -> void:
             model.name = "AnimatedSurvivor"
             add_child(model)
             ($Body as MeshInstance3D).visible = false
-            imported_model_animation = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-            if is_instance_valid(imported_model_animation) and imported_model_animation.has_animation("Idle"):
-                imported_model_animation.play("Idle")
+            imported_model_animation = _find_model_animation_player(model)
+            _play_model_animation("Idle")
             return
     # Five distinct, lightweight 3D survivor silhouettes inspired by the supplied team image.
     var jacket_color := Color(0.08, 0.20, 0.42) # Rookie: blue tactical gear
@@ -240,6 +239,25 @@ func _build_survivor_visual() -> void:
     muzzle_light.position = Vector3(0.08, -0.13, -1.28)
     arm_pivot.add_child(muzzle_light)
 
+func _find_model_animation_player(root: Node) -> AnimationPlayer:
+    if root is AnimationPlayer:
+        return root as AnimationPlayer
+    for child in root.get_children():
+        var found := _find_model_animation_player(child)
+        if is_instance_valid(found):
+            return found
+    return null
+
+func _play_model_animation(requested: String) -> void:
+    if not is_instance_valid(imported_model_animation):
+        return
+    for animation_name in imported_model_animation.get_animation_list():
+        var normalized := animation_name.to_lower()
+        if normalized == requested.to_lower() or normalized.ends_with("/" + requested.to_lower()) or normalized.ends_with("_" + requested.to_lower()):
+            if imported_model_animation.current_animation != animation_name:
+                imported_model_animation.play(animation_name, 0.18)
+            return
+
 # Lightweight procedural locomotion for the five placeholder survivor meshes.
 # This is a gameplay animation pass, not a replacement for a rigged animation set.
 func _process(delta: float) -> void:
@@ -250,8 +268,7 @@ func _process(delta: float) -> void:
         var desired_animation := "Idle"
         if model_speed > 0.2:
             desired_animation = "Run" if model_speed > walk_speed + 0.8 else "Walk"
-        if imported_model_animation.has_animation(desired_animation) and imported_model_animation.current_animation != desired_animation:
-            imported_model_animation.play(desired_animation)
+        _play_model_animation(desired_animation)
         return
     var planar_speed := Vector2(velocity.x, velocity.z).length()
     var target_blend := clampf(planar_speed / maxf(sprint_speed, 0.1), 0.0, 1.0)
