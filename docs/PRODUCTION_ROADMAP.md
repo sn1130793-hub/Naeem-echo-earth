@@ -72,3 +72,8 @@ The repository currently contains a playable greybox prototype and a successful 
 ## Latest GPU asset pipeline — 2027-01-01
 - Kaggle GPU workflow `53161966558` completed successfully on commit `6cd3d6f4dca55c6094db9d4a1e2916678cf0c736`; both Tesla T4 devices were visible, PyTorch reported CUDA available, and the notebook saved 2048×2048 BaseColor, Height, Normal and Roughness maps using the CUDA device.
 - GitHub Actions retained output artifact `ECHO-EARTH-KAGGLE-GPU-OUTPUT` (artifact ID `18411300148`, approximately 41.3 MB; expires 2027-01-08). The generated PBR maps still need art review, AO/quality refinement and integration into the Godot materials; this is not a finished environment-art pass.
+
+## Latest boss HUD hardening — 2027-01-02
+- Commit `c357e290e3cc0fe381530af29814c80f1e019062` clamps the mutant boss HUD maximum to at least 1 and current health to the valid 0..maximum range, preventing invalid bar values or an over-maximum display.
+- Godot check, Windows/Web export, Android APK export and Web deployment were queued for this commit at the time of this update (runs 53244289081, 53244289095, 53244289167 and 53244289078). Do not mark this change verified until those runs complete successfully.
+- The prior boss-health implementation on commit `45961624531f03ba5ffa7489b6796aa80a8e55d6` passed all four workflows: Godot 53243082451, Windows/Web 53243082507, Android 53243082372 and Web deployment 53243082522.
