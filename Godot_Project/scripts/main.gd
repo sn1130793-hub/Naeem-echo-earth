@@ -136,6 +136,7 @@ func _build_city() -> void:
     _add_street_lights()
     _add_wrecked_vehicles()
     _add_city_dressing()
+    _add_generated_city_props()
 
     for x in range(-4, 5):
         for z in range(-4, 5):
@@ -147,6 +148,18 @@ func _build_city() -> void:
             var width := rng.randf_range(5.0, 9.0)
             var depth := rng.randf_range(5.0, 9.0)
             _add_building(Vector3(x * 18.0, height * 0.5, z * 18.0), Vector3(width, height, depth))
+
+
+func _add_generated_city_props() -> void:
+    var asset_path := "res://assets/environment/echo_city_props.glb"
+    if not ResourceLoader.exists(asset_path):
+        return
+    var props_scene := load(asset_path) as PackedScene
+    if props_scene == null:
+        return
+    var props := props_scene.instantiate()
+    props.name = "GeneratedCityProps"
+    add_child(props)
 
 func _add_road_markings() -> void:
     for lane in range(-4, 5):
