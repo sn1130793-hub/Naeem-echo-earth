@@ -381,7 +381,11 @@ func shoot() -> void:
     if not hit.is_empty():
         var object: Object = hit.collider
         if object.has_method("take_damage"):
+            var is_headshot := hit.position.y - (object as Node3D).global_position.y >= 0.82 if object is Node3D else false
             object.take_damage(shot_damage, hit.position)
+            combat_feedback.emit("HEADSHOT!" if is_headshot else "HIT")
+    else:
+        combat_feedback.emit("")
 
 func reload_weapon() -> void:
     if is_reloading or magazine >= magazine_size or is_dead:
