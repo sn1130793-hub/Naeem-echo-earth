@@ -16,6 +16,7 @@ signal boss_health_changed(current: float, maximum: float)
 
 var health := 100.0
 @export var is_boss := false
+@export_range(0, 2) var archetype := 0 # 0: walker, 1: runner, 2: brute
 var attack_timer := 0.0
 var target: Node3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -44,6 +45,21 @@ var hit_stun_timer := 0.0
 var boss_enraged := false
 
 func _ready() -> void:
+    # Wave variants use the same rigged infected model but distinct combat profiles.
+    if not is_boss:
+        match archetype:
+            1: # Runner: fast, fragile, lower damage.
+                move_speed *= 1.55
+                max_health *= 0.68
+                attack_damage *= 0.85
+                attack_cooldown *= 0.88
+                scale = Vector3.ONE * 0.88
+            2: # Brute: slow, durable, heavy hits.
+                move_speed *= 0.72
+                max_health *= 1.8
+                attack_damage *= 1.3
+                attack_cooldown *= 1.18
+                scale = Vector3.ONE * 1.22
     health = max_health
     target = get_tree().get_first_node_in_group("player") as Node3D
     add_to_group("zombies")
