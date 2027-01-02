@@ -1,5 +1,9 @@
 extends SceneTree
 
+class ObjectiveTestHostile:
+    extends Node
+    var is_boss := false
+
 const CHARACTER_SCENES := [
     "res://assets/characters/hero_rookie.glb",
     "res://assets/characters/hero_medic.glb",
@@ -40,6 +44,7 @@ func _run_checks() -> void:
         instance.free()
     _check_selected_hero_gameplay_models(failures)
     _check_zombie_gameplay_models(failures)
+    _check_boss_objective_selection(failures)
     if failures.is_empty():
         print("ECHO EARTH character animation smoke test passed: 7 models x 7 clips; 5 heroes + zombie + boss gameplay integration.")
         quit(0)
@@ -139,3 +144,26 @@ func _check_zombie_gameplay_models(failures: Array[String]) -> void:
                     if animation_player.current_animation.to_lower().find(action_name.to_lower()) == -1:
                         failures.append("%s: gameplay %s action did not switch the imported animation" % [enemy_case.label, action_name])
         enemy.queue_free()
+
+func _check_boss_objective_selection(failures: Array[String]) -> void:
+    var main_script := load("res://scripts/main.gd") as GDScript
+    if main_script == null:
+        failures.append("main.gd: could not load for boss objective test")
+        return
+    var controller := main_script.new()
+    var walker := ObjectiveTestHostile.new()
+    var boss := ObjectiveTestHostile.new()
+    boss.is_boss = true
+
+    var normal_objective: String = controller.call("_get_hostile_objective", [walker])
+    if normal_objective != "OBJECTIVE: ELIMINATE ALL HOSTILES — 1 REMAINING":
+        failures.append("normal wave objective incorrect: %s" % normal_objective)
+
+    var boss_objective: String = controller.call("_get_hostile_objective", [walker, boss])
+    if boss_objective != "BOSS OBJECTIVE: DEFEAT THE MUTANT — 2 HOSTILES REMAIN":
+        failures.append("boss wave objective incorrect: %s" % boss_objective)
+
+    walker.free()
+    boss.free()
+    controller.free()
+
