@@ -22,10 +22,10 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Generate rigged characters, animation clips and city props
         run: |
-          blender --background --python tools/create_echo_assets.py -- --output-dir Godot_Project/assets
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python tools/create_echo_assets.py -- --output-dir Godot_Project/assets
           find Godot_Project/assets -type f -name '*.glb' -printf '%p %s bytes\n'
           test "$(find Godot_Project/assets/characters -type f -name '*.glb' | wc -l)" -ge 7
           test -s Godot_Project/assets/environment/echo_city_props.glb
