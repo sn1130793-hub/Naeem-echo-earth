@@ -178,24 +178,24 @@ def build_city_props():
     glass=mat("Broken blue glass",(0.035,0.12,0.14),0.35,0.22)
     # Reusable street dressing clusters placed around the existing procedural city.
     for idx, (x,z) in enumerate(((-13,-8),(13,8),(-26,24),(26,-24),(-8,42),(8,-42))):
-        bpy.ops.mesh.primitive_cube_add(size=1,location=(x,0.42,z))
-        b=bpy.context.object; b.name="Concrete road barricade"; b.dimensions=(2.4,0.82,0.55)
+        bpy.ops.mesh.primitive_cube_add(size=1,location=(x,z,0.42))
+        b=bpy.context.object; b.name="Concrete road barricade"; b.dimensions=(2.4,0.55,0.82)
         bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); b.data.materials.append(concrete)
         bevel=b.modifiers.new("Chipped edges","BEVEL"); bevel.width=0.09; bevel.segments=2
         for j in range(3):
-            bpy.ops.mesh.primitive_cube_add(size=1,location=(x-0.72+j*0.72,0.43,z-0.285))
-            stripe=bpy.context.object; stripe.name="Hazard stripe"; stripe.dimensions=(0.32,0.58,0.035)
+            bpy.ops.mesh.primitive_cube_add(size=1,location=(x-0.72+j*0.72,z-0.285,0.43))
+            stripe=bpy.context.object; stripe.name="Hazard stripe"; stripe.dimensions=(0.32,0.035,0.58)
             bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); stripe.data.materials.append(yellow)
     for idx,(x,z) in enumerate(((-17,17),(17,-17),(-32,-6),(32,6),(0,52),(0,-52))):
         for j in range(5):
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=1,location=(x+(j%3)*0.65,0.15+j*0.025,z+(j//3)*0.7))
-            rock=bpy.context.object; rock.name="Broken masonry rubble"; rock.scale=(0.45+j*0.04,0.22,0.35)
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=1,location=(x+(j%3)*0.65,z+(j//3)*0.7,0.15+j*0.025))
+            rock=bpy.context.object; rock.name="Broken masonry rubble"; rock.scale=(0.45+j*0.04,0.35,0.22)
             bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); rock.data.materials.append(concrete)
     # Fallen utility pole and damaged street sign.
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12,radius=0.10,depth=8,location=(23,0.12,18),rotation=(0,0.12,math.pi/2))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12,radius=0.10,depth=8,location=(23,18,0.12),rotation=(0,math.pi/2,0))
     pole=bpy.context.object; pole.name="Fallen streetlight pole"; pole.data.materials.append(rust)
-    bpy.ops.mesh.primitive_cube_add(size=1,location=(-23,1.5,18))
-    sign=bpy.context.object; sign.name="Damaged street sign"; sign.dimensions=(1.5,0.85,0.08)
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(-23,18,1.5))
+    sign=bpy.context.object; sign.name="Damaged street sign"; sign.dimensions=(1.5,0.08,0.85)
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); sign.data.materials.append(rust)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in bpy.context.scene.objects: obj.select_set(True)
