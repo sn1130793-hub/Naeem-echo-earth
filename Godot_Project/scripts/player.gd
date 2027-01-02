@@ -246,3 +246,151 @@ func _process(delta: float) -> void:
         left_arm_pivot.rotation.x = -stride * 0.42
     if is_instance_valid(arm_pivot):
         arm_pivot.rotation.x = -0.12 + counter_stride * 0.12
+
+# Shared procedural mesh helpers used by the five survivor profiles.
+func _material(color: Color, roughness: float, metallic := 0.0) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness
+    material.metallic = metallic
+    return material
+
+func _add_capsule_visual(node_name: String, radius: float, height: float, at: Vector3, material: Material) -> void:
+    _add_capsule_to(self, node_name, radius, height, at, material)
+
+func _add_capsule_to(parent: Node3D, node_name: String, radius: float, height: float, at: Vector3, material: Material) -> void:
+    var mesh_node := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    mesh_node.mesh = mesh
+    mesh_node.name = node_name
+    mesh_node.position = at
+    mesh_node.material_override = material
+    parent.add_child(mesh_node)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+        _rotate_camera(event.relative)
+    elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.38:
+        _rotate_camera(event.relative)
+    elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _rotate_camera(relative: Vector2) -> void:
+    rotate_y(-relative.x * mouse_sensitivity)
+    camera_pitch = clampf(camera_pitch - relative.y * mouse_sensitivity, -0.85, 0.55)
+    camera_pivot.rotation.x = camera_pitch
+
+func _physics_process(delta: float) -> void:
+    if is_dead:
+        return
+    fire_timer = maxf(0.0, fire_timer - delta)
+    if is_reloading:
+        reload_timer -= delta
+        if reload_timer <= 0.0:
+            _finish_reload()
+    if Input.is_action_just_pressed("reload"):
+        reload_weapon()
+
+    var input_dir := Input.get_vector("move_left", "move_right", "move_back", "move_forward")
+    var direction := (global_transform.basis * Vector3(input_dir.x, 0.0, -input_dir.y)).normalized()
+    if direction.length() > 0.05:
+        var target_yaw := atan2(-direction.x, -direction.z)
+        rotation.y = lerp_angle(rotation.y, target_yaw, 9.0 * delta)
+
+    var sprinting := Input.is_action_pressed("sprint") and direction.length() > 0.05 and stamina > 0.0
+    if sprinting:
+        stamina = maxf(0.0, stamina - stamina_drain_per_second * delta)
+    else:
+        stamina = minf(max_stamina, stamina + stamina_regen_per_second * delta)
+    stamina_changed.emit(stamina, max_stamina)
+
+    var speed := sprint_speed if sprinting else walk_speed
+    velocity.x = direction.x * speed
+    velocity.z = direction.z * speed
+    if not is_on_floor():
+        velocity.y -= gravity * delta
+    else:
+        velocity.y = -0.5
+    move_and_slide()
+
+    if Input.is_action_pressed("fire") and fire_timer <= 0.0 and not is_reloading:
+        shoot()
+
+func shoot() -> void:
+    if magazine <= 0:
+        if reserve_ammo > 0:
+            reload_weapon()
+        else:
+            combat_feedback.emit("OUT OF AMMO")
+            fire_timer = 0.5
+        return
+    fire_timer = fire_rate
+    magazine -= 1
+    muzzle_flash_time = 0.055
+    if is_instance_valid(arm_pivot):
+        arm_pivot.rotation.x = -0.045
+    ammo_changed.emit(magazine, reserve_ammo)
+    var origin := camera.global_position
+    var target_point := origin + -camera.global_transform.basis.z * 100.0
+    var query := PhysicsRayQueryParameters3D.create(origin, target_point)
+    query.exclude = [get_rid()]
+    query.collide_with_areas = false
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if not hit.is_empty():
+        var object: Object = hit.collider
+        if object.has_method("take_damage"):
+            object.take_damage(shot_damage, hit.position)
+
+func reload_weapon() -> void:
+    if is_reloading or magazine >= magazine_size or is_dead:
+        return
+    if reserve_ammo <= 0:
+        combat_feedback.emit("NO AMMO")
+        return
+    is_reloading = true
+    reload_timer = reload_seconds
+    combat_feedback.emit("RELOADING...")
+    if is_instance_valid(arm_pivot):
+        arm_pivot.rotation.x = -0.65
+
+func _finish_reload() -> void:
+    var needed := magazine_size - magazine
+    var loaded := mini(needed, reserve_ammo)
+    magazine += loaded
+    reserve_ammo -= loaded
+    is_reloading = false
+    if is_instance_valid(arm_pivot):
+        arm_pivot.rotation.x = 0.0
+    ammo_changed.emit(magazine, reserve_ammo)
+    combat_feedback.emit("RELOAD COMPLETE")
+
+func add_ammo(amount: int) -> void:
+    if amount <= 0:
+        return
+    reserve_ammo += amount
+    ammo_changed.emit(magazine, reserve_ammo)
+    pickup_collected.emit("+%d AMMO" % amount)
+
+func heal(amount: float) -> void:
+    if amount <= 0.0 or health >= max_health:
+        return
+    var previous_health := health
+    health = minf(max_health, health + amount)
+    health_changed.emit(health)
+    var recovered := roundi(health - previous_health)
+    if recovered > 0:
+        pickup_collected.emit("+%d HEALTH" % recovered)
+
+func apply_damage(amount: float) -> void:
+    if is_dead or amount <= 0.0:
+        return
+    health = maxf(0.0, health - amount)
+    health_changed.emit(health)
+    if health <= 0.0:
+        is_dead = true
+        died.emit()
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
