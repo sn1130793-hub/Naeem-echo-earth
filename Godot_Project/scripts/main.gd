@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
         hud.set_intermission(0.0)
         hud.set_objective("OBJECTIVE: ELIMINATE ALL HOSTILES — %d REMAINING" % remaining_hostiles)
     if is_instance_valid(hud) and is_instance_valid(player):
-        hud.set_status(player.health, wave, kills, remaining_hostiles)
+        hud.set_status(player.health, wave, kills, remaining_hostiles, player.max_health)
         hud.set_stamina(player.stamina, player.max_stamina)
 
 func _build_environment() -> void:
