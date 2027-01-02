@@ -26,6 +26,8 @@ var right_leg: MeshInstance3D
 var hit_flash := 0.0
 var model_action_timer := 0.0
 var model_action_name := ''
+var is_dying := false
+var death_cleanup_timer := 0.0
 var base_material: StandardMaterial3D
 var body_material: StandardMaterial3D
 var flash_material: StandardMaterial3D
@@ -107,6 +109,11 @@ func _add_capsule(node_name: String, radius: float, height: float, at: Vector3, 
 
 func _process(delta: float) -> void:
     anim_time += delta
+    if is_dying:
+        death_cleanup_timer = maxf(0.0, death_cleanup_timer - delta)
+        if death_cleanup_timer <= 0.0:
+            queue_free()
+        return
     if model_action_timer > 0.0:
         model_action_timer = maxf(0.0, model_action_timer - delta)
         if model_action_timer <= 0.0:
@@ -150,6 +157,9 @@ func _play_model_animation(requested: String) -> void:
             return
 
 func _physics_process(delta: float) -> void:
+    if is_dying:
+        velocity = Vector3.ZERO
+        return
     attack_timer = maxf(0.0, attack_timer - delta)
     if not is_instance_valid(target):
         target = get_tree().get_first_node_in_group("player") as Node3D
@@ -256,6 +266,11 @@ func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
     if is_instance_valid(imported_model_animation):
         model_action_name = "Hit"
         model_action_timer = 0.32
-    if health <= 0.0:
+    if health <= 0.0 and not is_dying:
+        is_dying = true
+        model_action_name = "Death"
+        model_action_timer = 1.0
+        if is_instance_valid(imported_model_animation):
+            _play_model_animation("Death")
         killed.emit()
-        queue_free()
+        death_cleanup_timer = 1.35
