@@ -48,6 +48,9 @@ func _ready() -> void:
     target = get_tree().get_first_node_in_group("player") as Node3D
     add_to_group("zombies")
     last_position = global_position
+    # Spread obstacle-ray refreshes across frames instead of making every zombie
+    # perform its steering queries on the same frame (helps mobile CPU spikes).
+    steering_refresh_timer = randf_range(0.0, steering_refresh_interval)
     if is_boss:
         scale = Vector3.ONE * 1.45
     _build_zombie_visual()
@@ -262,9 +265,10 @@ func _separation_force() -> Vector3:
             continue
         var away: Vector3 = global_position - other.global_position
         away.y = 0.0
-        var distance := away.length()
-        if distance > 0.01 and distance < separation_radius:
-            force += away.normalized() * (1.0 - distance / separation_radius)
+        var distance_squared := away.length_squared()
+        if distance_squared > 0.0001 and distance_squared < separation_radius * separation_radius:
+            var distance := sqrt(distance_squared)
+            force += away / distance * (1.0 - distance / separation_radius)
     return force
 
 func _spawn_damage_number(amount: float, hit_position: Vector3, is_headshot: bool) -> void:
