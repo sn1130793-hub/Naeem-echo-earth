@@ -41,6 +41,8 @@ var muzzle_light: OmniLight3D
 var animation_phase := 0.0
 var move_blend := 0.0
 var imported_model_animation: AnimationPlayer
+var model_action_timer := 0.0
+var model_action_name := ""
 var camera_home_position := Vector3.ZERO
 var camera_home_fov := 75.0
 var camera_bob_time := 0.0
@@ -274,9 +276,14 @@ func _process(delta: float) -> void:
     if is_instance_valid(muzzle_light):
         muzzle_light.light_energy = 4.5 if muzzle_flash_time > 0.0 else 0.0
     if is_instance_valid(imported_model_animation):
+        model_action_timer = maxf(0.0, model_action_timer - delta)
+        if model_action_timer <= 0.0:
+            model_action_name = ""
         var model_speed := Vector2(velocity.x, velocity.z).length()
         var desired_animation := "Reload" if is_reloading else "Idle"
-        if not is_reloading and model_speed > 0.2:
+        if not is_reloading and not model_action_name.is_empty():
+            desired_animation = model_action_name
+        elif not is_reloading and model_speed > 0.2:
             desired_animation = "Run" if model_speed > walk_speed + 0.8 else "Walk"
         _play_model_animation(desired_animation)
         return
@@ -391,6 +398,8 @@ func shoot() -> void:
         return
     fire_timer = fire_rate
     magazine -= 1
+    model_action_name = "Attack"
+    model_action_timer = 0.16
     muzzle_flash_time = 0.055
     camera_kick = -0.045
     if is_instance_valid(arm_pivot):
