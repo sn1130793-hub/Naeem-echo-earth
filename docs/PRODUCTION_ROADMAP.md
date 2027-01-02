@@ -98,3 +98,10 @@ The repository contains a Godot 4.8 survival prototype with five generated rigge
 - Previous gameplay commit `062b45358f222e6221ce770f8eebd05c79360a06` passed all four checks: Godot project check `53287118064`, Android APK `53287118096`, Windows/Web builds `53287118097`, and Web deployment `53287118134`.
 - The asset-regeneration workflow succeeded, but the regenerated GLBs still require in-engine animation preview and real gameplay review. Do not describe the art as photorealistic or AAA-complete, and do not treat CI export success as a real-device playtest.
 - Kaggle GPU is not used by this Blender GitHub Actions run; this specific asset generation used the Blender workflow on a GitHub-hosted runner. Only count Kaggle GPU execution when a fresh Kaggle run confirms CUDA and output artifacts.
+
+
+## Latest character animation verification gate — 2027-01-02
+- Confirmed all seven character GLBs are committed under `Godot_Project/assets/characters/`: five heroes, one zombie and one boss.
+- Added `Godot_Project/tests/character_asset_smoke_test.gd` to load each GLB and verify that an AnimationPlayer exposes non-empty Idle, Walk, Run, Attack, Hit, Death and Reload clips.
+- Added this smoke test to `.github/workflows/godot-check.yml` after project import and main-scene headless launch. Test implementation commit: `eeb66630a88f25ce2e39ab51fad0e57b2ae02f79`; workflow integration commit: `bc3d2cd7c65f4efae07b683dedd1ea7b9e50f357`.
+- Validation is pending on the latest commit. The earlier four workflows passed on `3ab364a5`; the new animation smoke test has not yet passed. Even a passing smoke test proves clip presence and non-zero duration, not visual quality or correct in-game blending. Real gameplay preview and desktop/Android device testing remain release gates.
