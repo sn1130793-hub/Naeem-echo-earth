@@ -256,15 +256,30 @@ func _find_model_animation_player(root: Node) -> AnimationPlayer:
             return found
     return null
 
-func _play_model_animation(requested: String) -> void:
+func _find_model_animation_name(requested: String) -> String:
     if not is_instance_valid(imported_model_animation):
-        return
+        return ""
     for animation_name in imported_model_animation.get_animation_list():
         var normalized := animation_name.to_lower()
         if normalized == requested.to_lower() or normalized.ends_with("/" + requested.to_lower()) or normalized.ends_with("_" + requested.to_lower()):
-            if imported_model_animation.current_animation != animation_name:
-                imported_model_animation.play(animation_name, 0.18)
-            return
+            return animation_name
+    return ""
+
+func _play_model_animation(requested: String) -> void:
+    var animation_name := _find_model_animation_name(requested)
+    if animation_name.is_empty():
+        return
+    if imported_model_animation.current_animation != animation_name:
+        imported_model_animation.play(animation_name, 0.12)
+
+func _trigger_model_action(requested: String) -> void:
+    var animation_name := _find_model_animation_name(requested)
+    if animation_name.is_empty():
+        return
+    var clip: Animation = imported_model_animation.get_animation(animation_name)
+    model_action_name = requested
+    model_action_timer = maxf(clip.length, 0.25)
+    imported_model_animation.play(animation_name, 0.06)
 
 # Lightweight procedural locomotion for the five placeholder survivor meshes.
 # This is a gameplay animation pass, not a replacement for a rigged animation set.
@@ -398,8 +413,7 @@ func shoot() -> void:
         return
     fire_timer = fire_rate
     magazine -= 1
-    model_action_name = "Attack"
-    model_action_timer = 0.16
+    _trigger_model_action("Attack")
     muzzle_flash_time = 0.055
     camera_kick = -0.045
     if is_instance_valid(arm_pivot):
