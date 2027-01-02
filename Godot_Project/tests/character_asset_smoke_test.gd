@@ -1,0 +1,56 @@
+extends SceneTree
+
+const CHARACTER_SCENES := [
+    "res://assets/characters/hero_rookie.glb",
+    "res://assets/characters/hero_medic.glb",
+    "res://assets/characters/hero_scout.glb",
+    "res://assets/characters/hero_vanguard.glb",
+    "res://assets/characters/hero_engineer.glb",
+    "res://assets/characters/zombie_walker.glb",
+    "res://assets/characters/boss_brute.glb",
+]
+const REQUIRED_CLIPS := ["Idle", "Walk", "Run", "Attack", "Hit", "Death", "Reload"]
+
+func _initialize() -> void:
+    call_deferred("_run_checks")
+
+func _run_checks() -> void:
+    var failures: Array[String] = []
+    for scene_path in CHARACTER_SCENES:
+        var packed := load(scene_path) as PackedScene
+        if packed == null:
+            failures.append("%s: could not load GLB scene" % scene_path)
+            continue
+        var instance := packed.instantiate()
+        var player := _find_animation_player(instance)
+        if player == null:
+            failures.append("%s: no AnimationPlayer found" % scene_path)
+        else:
+            var names := player.get_animation_list()
+            for required in REQUIRED_CLIPS:
+                var found := false
+                for animation_name in names:
+                    if animation_name.to_lower().ends_with(required.to_lower()):
+                        var clip := player.get_animation(animation_name)
+                        if clip != null and clip.length > 0.0:
+                            found = true
+                            break
+                if not found:
+                    failures.append("%s: missing or empty %s animation (found: %s)" % [scene_path, required, ", ".join(names)])
+        instance.free()
+    if failures.is_empty():
+        print("ECHO EARTH character animation smoke test passed: 7 models x 7 clips.")
+        quit(0)
+        return
+    for failure in failures:
+        push_error(failure)
+    quit(1)
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
