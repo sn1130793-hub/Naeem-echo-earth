@@ -2,6 +2,7 @@ extends CharacterBody3D
 class_name EchoZombie
 
 signal killed
+signal boss_health_changed(current: float, maximum: float)
 
 @export var max_health := 100.0
 @export var move_speed := 2.3
@@ -205,6 +206,8 @@ func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
     if hit_position != Vector3.ZERO and hit_position.y - global_position.y >= 0.82:
         final_damage *= 2.25
     health -= final_damage
+    if is_boss:
+        boss_health_changed.emit(maxf(0.0, health), max_health)
     hit_flash = 0.12
     if health <= 0.0:
         killed.emit()
