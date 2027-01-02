@@ -418,6 +418,13 @@ func _spawn_wave() -> void:
 
 func _spawn_zombie(is_boss: bool) -> void:
     var zombie := ZOMBIE_SCENE.instantiate() as EchoZombie
+    if not is_boss:
+        # Introduce specialist infected gradually so early waves remain readable.
+        var variant_roll := rng.randf()
+        if wave >= 3 and variant_roll < 0.28:
+            zombie.archetype = 1 # Runner
+        elif wave >= 4 and variant_roll > 0.78:
+            zombie.archetype = 2 # Brute
     zombie.move_speed = minf(3.4, 2.15 + wave * 0.045)
     zombie.max_health = 90.0 + wave * 8.0
     zombie.attack_damage = 8.0 + wave * 0.7
