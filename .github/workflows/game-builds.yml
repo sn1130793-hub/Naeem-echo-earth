@@ -35,8 +35,10 @@ jobs:
       - name: Install Godot export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
-          wget -q "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -O /tmp/godot-templates.tpz
+          curl -fL --retry 5 --retry-all-errors --retry-delay 2 "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o /tmp/godot-templates.tpz
+          unzip -tq /tmp/godot-templates.tpz
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          test -d /tmp/godot-templates/templates
           cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.8.stable/"
 
       - name: Import project
