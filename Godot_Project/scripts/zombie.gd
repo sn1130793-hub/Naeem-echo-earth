@@ -11,6 +11,8 @@ signal boss_health_changed(current: float, maximum: float)
 @export var attack_cooldown := 1.15
 @export var avoidance_distance := 2.8
 @export var separation_radius := 1.35
+@export var hit_stun_duration := 0.22
+@export var hit_knockback_force := 1.35
 
 var health := 100.0
 @export var is_boss := false
@@ -38,6 +40,7 @@ var last_position := Vector3.ZERO
 var steering_refresh_timer := 0.0
 var imported_model_animation: AnimationPlayer
 var cached_steering := Vector3.ZERO
+var hit_stun_timer := 0.0
 
 func _ready() -> void:
     health = max_health
@@ -165,6 +168,17 @@ func _physics_process(delta: float) -> void:
         target = get_tree().get_first_node_in_group("player") as Node3D
         return
 
+    if hit_stun_timer > 0.0:
+        hit_stun_timer = maxf(0.0, hit_stun_timer - delta)
+        velocity.x = move_toward(velocity.x, 0.0, move_speed * 2.5 * delta)
+        velocity.z = move_toward(velocity.z, 0.0, move_speed * 2.5 * delta)
+        if not is_on_floor():
+            velocity.y -= gravity * delta
+        else:
+            velocity.y = -0.4
+        move_and_slide()
+        return
+
     var offset := target.global_position - global_position
     offset.y = 0.0
     var distance := offset.length()
@@ -272,7 +286,7 @@ func _spawn_damage_number(amount: float, hit_position: Vector3, is_headshot: boo
     tween.chain().tween_callback(number.queue_free)
 
 func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
-    if amount <= 0.0:
+    if amount <= 0.0 or is_dying:
         return
     # Reward accurate upper-body/head shots without changing the base weapon balance.
     var is_headshot := hit_position != Vector3.ZERO and hit_position.y - global_position.y >= 0.82
@@ -282,6 +296,13 @@ func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
     if is_boss:
         boss_health_changed.emit(maxf(0.0, health), max_health)
     hit_flash = 0.12
+    if is_instance_valid(target):
+        var knockback_direction := global_position - target.global_position
+        knockback_direction.y = 0.0
+        if knockback_direction.length_squared() > 0.001:
+            velocity += knockback_direction.normalized() * hit_knockback_force * (0.7 if is_boss else 1.0)
+            velocity.y = maxf(velocity.y, 0.18)
+    hit_stun_timer = maxf(hit_stun_timer, hit_stun_duration * (1.25 if is_boss else 1.0))
     if is_instance_valid(imported_model_animation):
         model_action_name = "Hit"
         model_action_timer = 0.32
