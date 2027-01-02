@@ -94,7 +94,20 @@ func _build_environment() -> void:
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.tonemap_exposure = 1.05
     environment.glow_enabled = true
-    environment.glow_intensity = 0.28
+    environment.glow_intensity = 0.42
+    environment.glow_bloom = 0.08
+    environment.glow_strength = 0.85
+    environment.ssao_enabled = true
+    environment.ssao_radius = 1.35
+    environment.ssao_intensity = 2.1
+    environment.ssao_power = 1.35
+    environment.ssil_enabled = true
+    environment.ssil_radius = 4.0
+    environment.ssil_intensity = 0.55
+    environment.adjustment_enabled = true
+    environment.adjustment_brightness = 1.02
+    environment.adjustment_contrast = 1.12
+    environment.adjustment_saturation = 0.88
     environment.fog_enabled = true
     environment.fog_light_color = Color(0.22, 0.28, 0.27)
     environment.fog_density = 0.006
@@ -107,7 +120,9 @@ func _build_environment() -> void:
     add_child(world)
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-42, -32, 0)
-    sun.light_energy = 1.25
+    sun.light_energy = 1.45
+    sun.light_angular_distance = 0.55
+    sun.shadow_blur = 1.4
     sun.shadow_enabled = true
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
     add_child(sun)
