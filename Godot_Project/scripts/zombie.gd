@@ -192,15 +192,28 @@ func _find_model_animation_player(root: Node) -> AnimationPlayer:
             return found
     return null
 
-func _play_model_animation(requested: String) -> void:
+func _find_model_animation_name(requested: String) -> String:
     if not is_instance_valid(imported_model_animation):
-        return
+        return ""
     for animation_name in imported_model_animation.get_animation_list():
         var normalized := animation_name.to_lower()
         if normalized == requested.to_lower() or normalized.ends_with("/" + requested.to_lower()) or normalized.ends_with("_" + requested.to_lower()):
-            if imported_model_animation.current_animation != animation_name:
-                imported_model_animation.play(animation_name, 0.18)
-            return
+            return animation_name
+    return ""
+
+func _model_animation_length(requested: String, fallback: float) -> float:
+    var animation_name := _find_model_animation_name(requested)
+    if animation_name.is_empty():
+        return fallback
+    var clip: Animation = imported_model_animation.get_animation(animation_name)
+    return maxf(clip.length, fallback)
+
+func _play_model_animation(requested: String) -> void:
+    var animation_name := _find_model_animation_name(requested)
+    if animation_name.is_empty():
+        return
+    if imported_model_animation.current_animation != animation_name:
+        imported_model_animation.play(animation_name, 0.18)
 
 func _physics_process(delta: float) -> void:
     if is_dying:
@@ -258,7 +271,7 @@ func _physics_process(delta: float) -> void:
             attack_windup_timer = 0.30 if not is_boss else 0.42
             attack_windup_target = target
             model_action_name = "Attack"
-            model_action_timer = 0.58
+            model_action_timer = _model_animation_length("Attack", 0.58)
 
     if global_position.distance_to(last_position) < 0.035 and distance > attack_range + 0.5:
         stuck_timer += delta
@@ -368,11 +381,12 @@ func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
     attack_windup_target = null
     if is_instance_valid(imported_model_animation):
         model_action_name = "Hit"
-        model_action_timer = 0.32
+        model_action_timer = _model_animation_length("Hit", 0.32)
     if health <= 0.0 and not is_dying:
         is_dying = true
         model_action_name = "Death"
-        model_action_timer = 1.0
+        model_action_timer = _model_animation_length("Death", 1.0)
+        death_cleanup_timer = maxf(death_cleanup_timer, model_action_timer + 0.2)
         if is_instance_valid(imported_model_animation):
             _play_model_animation("Death")
         killed.emit()
