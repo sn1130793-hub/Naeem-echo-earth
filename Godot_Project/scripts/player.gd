@@ -276,6 +276,10 @@ func _trigger_model_action(requested: String) -> void:
     var animation_name := _find_model_animation_name(requested)
     if animation_name.is_empty():
         return
+    # Automatic fire can call this every 0.18s. Do not restart an action
+    # that is already playing, otherwise long authored attack clips never finish.
+    if model_action_name == requested and imported_model_animation.is_playing() and imported_model_animation.current_animation == animation_name:
+        return
     var clip: Animation = imported_model_animation.get_animation(animation_name)
     model_action_name = requested
     model_action_timer = maxf(clip.length, 0.25)
