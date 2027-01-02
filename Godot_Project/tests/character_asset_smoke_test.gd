@@ -78,6 +78,11 @@ func _check_selected_hero_gameplay_models(failures: Array[String]) -> void:
                 failures.append("%s: gameplay GLB has no AnimationPlayer" % hero_id)
             elif animation_player.current_animation.to_lower().find("idle") == -1:
                 failures.append("%s: gameplay GLB did not start its Idle animation (current: %s)" % [hero_id, animation_player.current_animation])
+            else:
+                # Exercise the same action entry point used by the firing code.
+                player.call("_trigger_model_action", "Attack")
+                if animation_player.current_animation.to_lower().find("attack") == -1:
+                    failures.append("%s: gameplay Attack action did not switch the imported animation" % hero_id)
         player.queue_free()
 
 
@@ -106,4 +111,10 @@ func _check_zombie_gameplay_models(failures: Array[String]) -> void:
                 failures.append("%s: gameplay GLB has no AnimationPlayer" % enemy_case.label)
             elif animation_player.current_animation.to_lower().find("run") == -1:
                 failures.append("%s: gameplay GLB did not start its Run animation (current: %s)" % [enemy_case.label, animation_player.current_animation])
+            else:
+                # Verify the enemy controller can resolve its combat animation clips.
+                for action_name in ["Attack", "Hit", "Death"]:
+                    enemy.call("_play_model_animation", action_name)
+                    if animation_player.current_animation.to_lower().find(action_name.to_lower()) == -1:
+                        failures.append("%s: gameplay %s action did not switch the imported animation" % [enemy_case.label, action_name])
         enemy.queue_free()
