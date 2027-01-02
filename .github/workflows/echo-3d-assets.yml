@@ -1,0 +1,42 @@
+name: ECHO EARTH - Build and integrate 3D assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/create_echo_assets.py"
+      - ".github/workflows/echo-3d-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Generate rigged characters, animation clips and city props
+        run: |
+          blender --background --python tools/create_echo_assets.py -- --output-dir Godot_Project/assets
+          find Godot_Project/assets -type f -name '*.glb' -printf '%p %s bytes\n'
+          test "$(find Godot_Project/assets/characters -type f -name '*.glb' | wc -l)" -ge 7
+          test -s Godot_Project/assets/environment/echo_city_props.glb
+      - name: Commit generated GLB assets into the game
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Godot_Project/assets/
+          if git diff --cached --quiet; then
+            echo "Generated assets are already up to date."
+          else
+            git commit -m "assets: add rigged ECHO EARTH heroes, infected and city props"
+            git push
+          fi
