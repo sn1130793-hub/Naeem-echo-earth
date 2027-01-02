@@ -83,6 +83,27 @@ func _check_selected_hero_gameplay_models(failures: Array[String]) -> void:
                 player.call("_trigger_model_action", "Attack")
                 if animation_player.current_animation.to_lower().find("attack") == -1:
                     failures.append("%s: gameplay Attack action did not switch the imported animation" % hero_id)
+
+                # Verify reload and locomotion state selection through the player update.
+                player.set("model_action_name", "")
+                player.set("model_action_timer", 0.0)
+                player.set("magazine", 1)
+                player.call("reload_weapon")
+                player.call("_process", 0.016)
+                if animation_player.current_animation.to_lower().find("reload") == -1:
+                    failures.append("%s: gameplay reload state did not select the imported Reload animation" % hero_id)
+
+                player.set("is_reloading", false)
+                player.set("model_action_name", "")
+                player.set("velocity", Vector3(0.0, 0.0, -player.get("walk_speed")))
+                player.call("_process", 0.016)
+                if animation_player.current_animation.to_lower().find("walk") == -1:
+                    failures.append("%s: gameplay walking state did not select the imported Walk animation" % hero_id)
+
+                player.set("velocity", Vector3(0.0, 0.0, -player.get("sprint_speed")))
+                player.call("_process", 0.016)
+                if animation_player.current_animation.to_lower().find("run") == -1:
+                    failures.append("%s: gameplay sprint state did not select the imported Run animation" % hero_id)
         player.queue_free()
 
 
