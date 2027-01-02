@@ -79,6 +79,8 @@ func _build_zombie_visual() -> void:
             var model := model_scene.instantiate()
             model.name = "AnimatedInfected"
             add_child(model)
+            if not is_boss and archetype != 0:
+                _apply_archetype_tint(model)
             ($Body as MeshInstance3D).visible = false
             imported_model_animation = _find_model_animation_player(model)
             _play_model_animation("Run")
@@ -117,6 +119,24 @@ func _build_zombie_visual() -> void:
         eye.position = Vector3(eye_x, 1.08, -0.185)
         eye.material_override = eye_material
         add_child(eye)
+
+func _apply_archetype_tint(root: Node) -> void:
+    # Duplicate imported materials per instance so variants never recolor one another.
+    var tint := Color(0.68, 0.88, 1.18) if archetype == 1 else Color(1.18, 0.72, 0.48)
+    _tint_model_meshes(root, tint)
+
+func _tint_model_meshes(node: Node, tint: Color) -> void:
+    if node is MeshInstance3D:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh != null:
+            for surface_index in range(mesh_instance.mesh.get_surface_count()):
+                var source_material := mesh_instance.get_active_material(surface_index)
+                if source_material is StandardMaterial3D:
+                    var variant_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                    variant_material.albedo_color = variant_material.albedo_color * tint
+                    mesh_instance.set_surface_override_material(surface_index, variant_material)
+    for child in node.get_children():
+        _tint_model_meshes(child, tint)
 
 func _add_capsule(node_name: String, radius: float, height: float, at: Vector3, material: Material) -> MeshInstance3D:
     var node := MeshInstance3D.new()
