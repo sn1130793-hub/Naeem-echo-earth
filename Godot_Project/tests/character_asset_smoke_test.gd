@@ -109,6 +109,10 @@ func _check_selected_hero_gameplay_models(failures: Array[String]) -> void:
                 player.call("_process", 0.016)
                 if animation_player.current_animation.to_lower().find("run") == -1:
                     failures.append("%s: gameplay sprint state did not select the imported Run animation" % hero_id)
+
+                player.call("apply_damage", 1.0)
+                if animation_player.current_animation.to_lower().find("hit") == -1:
+                    failures.append("%s: taking damage did not trigger the imported Hit reaction" % hero_id)
         player.queue_free()
 
 
