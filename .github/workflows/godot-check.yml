@@ -26,3 +26,5 @@ jobs:
         run: godot --headless --path Godot_Project --editor --quit
       - name: Launch main scene headlessly
         run: godot --headless --path Godot_Project --quit-after 8
+      - name: Validate all character GLB animation clips
+        run: godot --headless --path Godot_Project --script res://tests/character_asset_smoke_test.gd
