@@ -411,6 +411,8 @@ func _spawn_wave() -> void:
     var amount := mini(40, 5 + (wave - 1) * 2)
     for i in range(amount):
         _spawn_zombie(false)
+    if is_instance_valid(player):
+        player.pickup_collected.emit("WAVE %d INCOMING — %d HOSTILES" % [wave, amount])
     if wave % 5 == 0:
         _spawn_zombie(true)
         if is_instance_valid(player):
