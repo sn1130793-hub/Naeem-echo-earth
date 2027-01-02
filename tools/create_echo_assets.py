@@ -41,13 +41,13 @@ def mat(name, color, metallic=0.0, rough=0.8, emission=None):
     bump.inputs["Distance"].default_value = 0.018
     links.new(noise.outputs["Fac"], bump.inputs["Height"])
     links.new(bump.outputs["Normal"], bs.inputs["Normal"])
-    rough = nodes.new("ShaderNodeMapRange")
-    rough.inputs["From Min"].default_value = 0.0
-    rough.inputs["From Max"].default_value = 1.0
-    rough.inputs["To Min"].default_value = max(0.18, rough)
-    rough.inputs["To Max"].default_value = min(1.0, rough + 0.12)
-    links.new(noise.outputs["Fac"], rough.inputs["Value"])
-    links.new(rough.outputs["Result"], bs.inputs["Roughness"])
+    roughness_map = nodes.new("ShaderNodeMapRange")
+    roughness_map.inputs["From Min"].default_value = 0.0
+    roughness_map.inputs["From Max"].default_value = 1.0
+    roughness_map.inputs["To Min"].default_value = max(0.18, rough)
+    roughness_map.inputs["To Max"].default_value = min(1.0, rough + 0.12)
+    links.new(noise.outputs["Fac"], roughness_map.inputs["Value"])
+    links.new(roughness_map.outputs["Result"], bs.inputs["Roughness"])
     return m
 
 def make_armature():
