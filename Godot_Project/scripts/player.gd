@@ -40,6 +40,7 @@ var right_leg_pivot: Node3D
 var muzzle_light: OmniLight3D
 var animation_phase := 0.0
 var move_blend := 0.0
+var imported_model_animation: AnimationPlayer
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
@@ -118,6 +119,18 @@ func _add_mouse_action(action: String, button: int) -> void:
         InputMap.action_add_event(action, event)
 
 func _build_survivor_visual() -> void:
+    var model_path := "res://assets/characters/hero_%s.glb" % hero_id
+    if ResourceLoader.exists(model_path):
+        var model_scene := load(model_path) as PackedScene
+        if model_scene != null:
+            var model := model_scene.instantiate()
+            model.name = "AnimatedSurvivor"
+            add_child(model)
+            ($Body as MeshInstance3D).visible = false
+            imported_model_animation = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+            if is_instance_valid(imported_model_animation) and imported_model_animation.has_animation("Idle"):
+                imported_model_animation.play("Idle")
+            return
     # Five distinct, lightweight 3D survivor silhouettes inspired by the supplied team image.
     var jacket_color := Color(0.08, 0.20, 0.42) # Rookie: blue tactical gear
     var accent_color := Color(0.05, 0.62, 1.0)
@@ -231,6 +244,14 @@ func _build_survivor_visual() -> void:
 # This is a gameplay animation pass, not a replacement for a rigged animation set.
 func _process(delta: float) -> void:
     if is_dead:
+        return
+    if is_instance_valid(imported_model_animation):
+        var model_speed := Vector2(velocity.x, velocity.z).length()
+        var desired_animation := "Idle"
+        if model_speed > 0.2:
+            desired_animation = "Run" if model_speed > walk_speed + 0.8 else "Walk"
+        if imported_model_animation.has_animation(desired_animation) and imported_model_animation.current_animation != desired_animation:
+            imported_model_animation.play(desired_animation)
         return
     var planar_speed := Vector2(velocity.x, velocity.z).length()
     var target_blend := clampf(planar_speed / maxf(sprint_speed, 0.1), 0.0, 1.0)
