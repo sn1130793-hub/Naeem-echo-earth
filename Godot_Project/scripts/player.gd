@@ -265,8 +265,8 @@ func _process(delta: float) -> void:
         return
     if is_instance_valid(imported_model_animation):
         var model_speed := Vector2(velocity.x, velocity.z).length()
-        var desired_animation := "Idle"
-        if model_speed > 0.2:
+        var desired_animation := "Reload" if is_reloading else "Idle"
+        if not is_reloading and model_speed > 0.2:
             desired_animation = "Run" if model_speed > walk_speed + 0.8 else "Walk"
         _play_model_animation(desired_animation)
         return
