@@ -106,28 +106,82 @@ def piece(rig, name, loc, scale, material, bone, shape="sphere", bevel=0.035):
     deform.object = rig
     return obj
 
-def animate(rig):
+def animate(rig, infected=False):
+    """Author a compact, reusable full-body animation set for the exported GLB."""
     rig.animation_data_create()
-    poses = {
-        "Idle": (0.035, 0.025, 0.10),
-        "Walk": (0.52, 0.35, 0.10),
-        "Run": (0.88, 0.62, 0.18),
+    clips = {
+        "Idle": {"frames": [(1,0.0),(7,1.0),(13,0.0),(19,-1.0),(25,0.0)], "leg":0.025, "arm":0.035, "sway":0.035, "breath":0.018},
+        "Walk": {"frames": [(1,0.0),(7,1.0),(13,0.0),(19,-1.0),(25,0.0)], "leg":0.48, "arm":0.30, "sway":0.075, "breath":0.0},
+        "Run": {"frames": [(1,0.0),(7,1.0),(13,0.0),(19,-1.0),(25,0.0)], "leg":0.82, "arm":0.58, "sway":0.13, "breath":0.0},
     }
-    for action_name, (leg_swing, arm_swing, torso_sway) in poses.items():
+    # Short authored one-shots: forward strike, recoil, collapse and weapon handling.
+    clips["Attack"] = {"frames":[(1,0.0),(5,1.0),(9,0.25),(13,0.0)], "one_shot":"attack"}
+    clips["Hit"] = {"frames":[(1,0.0),(3,1.0),(8,0.25),(12,0.0)], "one_shot":"hit"}
+    clips["Death"] = {"frames":[(1,0.0),(8,1.0),(18,1.0)], "one_shot":"death"}
+    clips["Reload"] = {"frames":[(1,0.0),(8,1.0),(16,0.35),(24,0.0)], "one_shot":"reload"}
+    for action_name, spec in clips.items():
         action = bpy.data.actions.new(action_name)
         rig.animation_data.action = action
-        for frame, phase in ((1, 0.0), (7, 1.0), (13, 0.0), (19, -1.0), (25, 0.0)):
-            for side, sign in (("L", 1.0), ("R", -1.0)):
-                for limb, amount in ((f"Thigh.{side}", leg_swing), (f"UpperArm.{side}", arm_swing), (f"Forearm.{side}", arm_swing * 0.35), (f"Shin.{side}", leg_swing * 0.25)):
-                    pb = rig.pose.bones[limb]
+        for frame, phase in spec["frames"]:
+            for side, sign in (("L",1.0),("R",-1.0)):
+                thigh = rig.pose.bones[f"Thigh.{side}"]
+                shin = rig.pose.bones[f"Shin.{side}"]
+                upper = rig.pose.bones[f"UpperArm.{side}"]
+                fore = rig.pose.bones[f"Forearm.{side}"]
+                for pb in (thigh,shin,upper,fore):
                     pb.rotation_mode = "XYZ"
-                    pb.rotation_euler.x = phase * amount * sign
-                    pb.keyframe_insert(data_path="rotation_euler", frame=frame, group=limb)
+                    pb.rotation_euler = (0.0,0.0,0.0)
+                if "one_shot" not in spec:
+                    thigh.rotation_euler.x = phase * spec["leg"] * sign
+                    shin.rotation_euler.x = max(0.0, phase * spec["leg"] * sign) * 0.55
+                    upper.rotation_euler.x = -phase * spec["arm"] * sign
+                    fore.rotation_euler.x = -phase * spec["arm"] * 0.28
+                elif spec["one_shot"] == "attack":
+                    upper.rotation_euler.x = -phase * (0.95 if side == "R" else 0.48)
+                    fore.rotation_euler.x = -phase * (0.72 if side == "R" else 0.25)
+                    thigh.rotation_euler.x = -phase * 0.12 * sign
+                elif spec["one_shot"] == "hit":
+                    upper.rotation_euler.x = phase * 0.75 * sign
+                    fore.rotation_euler.x = phase * 0.30
+                    thigh.rotation_euler.x = -phase * 0.16 * sign
+                elif spec["one_shot"] == "death":
+                    upper.rotation_euler.x = phase * (1.25 if side == "L" else -0.9)
+                    thigh.rotation_euler.x = phase * 0.28 * sign
+                    shin.rotation_euler.x = -phase * 0.35
+                elif spec["one_shot"] == "reload":
+                    upper.rotation_euler.x = -phase * (0.95 if side == "R" else 0.72)
+                    upper.rotation_euler.z = phase * (0.18 if side == "R" else -0.18)
+                    fore.rotation_euler.x = -phase * (0.72 if side == "R" else 0.48)
+                for pb in (thigh,shin,upper,fore):
+                    pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=pb.name)
             spine = rig.pose.bones["Spine"]
-            spine.rotation_mode = "XYZ"
-            spine.rotation_euler.y = phase * torso_sway
-            spine.keyframe_insert(data_path="rotation_euler", frame=frame, group="Spine")
+            head = rig.pose.bones["Head"]
+            root = rig.pose.bones["Root"]
+            for pb in (spine,head,root):
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler = (0.0,0.0,0.0)
+            kind = spec.get("one_shot","")
+            if kind == "attack":
+                spine.rotation_euler.x = -phase * 0.22
+                head.rotation_euler.x = phase * 0.12
+            elif kind == "hit":
+                spine.rotation_euler.x = phase * 0.42
+                head.rotation_euler.x = -phase * 0.18
+            elif kind == "death":
+                root.rotation_euler.x = phase * (1.18 if not infected else 1.32)
+                spine.rotation_euler.x = phase * 0.28
+                head.rotation_euler.x = -phase * 0.25
+            elif kind == "reload":
+                spine.rotation_euler.x = phase * 0.10
+                head.rotation_euler.x = phase * 0.08
+            else:
+                spine.rotation_euler.y = phase * spec["sway"]
+                spine.rotation_euler.x = spec.get("breath",0.0) * (1.0 if phase >= 0 else -1.0)
+                head.rotation_euler.z = phase * 0.018
+            for pb in (spine,head,root):
+                pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=pb.name)
         action.use_fake_user = True
+        action.frame_range = (1, max(frame for frame,_ in spec["frames"]))
     rig.animation_data.action = bpy.data.actions.get("Idle")
 
 def build_character(filename, label, palette, infected=False, boss=False):
@@ -211,7 +265,7 @@ def build_character(filename, label, palette, infected=False, boss=False):
             piece(rig,"Elbow reinforcement "+side,(sign*0.43,-0.13,1.17),(0.20,0.075,0.14),metal,"Forearm."+side,"cube")
             piece(rig,"Boot toe cap "+side,(sign*0.19,-0.265,0.105),(0.19,0.045,0.075),metal,"Shin."+side,"cube")
             piece(rig,"Knee stitching "+side,(sign*0.17,-0.181,0.56),(0.12,0.018,0.018),dark,"Shin."+side,"cube")
-    animate(rig)
+    animate(rig, infected)
     bpy.context.scene.frame_start=1
     bpy.context.scene.frame_end=25
     bpy.context.scene.render.fps=24
