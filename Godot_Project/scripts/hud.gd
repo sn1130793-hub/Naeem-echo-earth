@@ -9,6 +9,8 @@ var help_label: Label
 var ammo_label: Label
 var health_bar: ProgressBar
 var stamina_bar: ProgressBar
+var boss_health_bar: ProgressBar
+var boss_health_label: Label
 var controls: Control
 var message_label: Label
 var wave_notice_label: Label
@@ -78,6 +80,24 @@ func _ready() -> void:
     objective_label.add_theme_font_size_override("font_size", 17)
     objective_label.add_theme_color_override("font_color", Color(0.9, 0.88, 0.72))
     root.add_child(objective_label)
+    boss_health_label = Label.new()
+    boss_health_label.anchor_left = 0.5
+    boss_health_label.anchor_right = 0.5
+    boss_health_label.position = Vector2(-180, 112)
+    boss_health_label.size = Vector2(360, 26)
+    boss_health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    boss_health_label.add_theme_font_size_override("font_size", 18)
+    boss_health_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.32))
+    boss_health_label.hide()
+    root.add_child(boss_health_label)
+    boss_health_bar = ProgressBar.new()
+    boss_health_bar.anchor_left = 0.5
+    boss_health_bar.anchor_right = 0.5
+    boss_health_bar.position = Vector2(-180, 140)
+    boss_health_bar.size = Vector2(360, 14)
+    boss_health_bar.show_percentage = false
+    boss_health_bar.hide()
+    root.add_child(boss_health_bar)
     pickup_label = Label.new()
     pickup_label.anchor_left = 0.5
     pickup_label.anchor_right = 0.5
@@ -167,6 +187,21 @@ func set_status(health: float, wave: int, kills: int, zombies_remaining: int = 0
         status_label.text = "ECHO EARTH     WAVE: %d     ELIMINATIONS: %d     HOSTILES: %d" % [wave, kills, zombies_remaining]
     if is_instance_valid(health_bar):
         health_bar.value = health
+
+func set_boss_health(current: float, maximum: float) -> void:
+    if not is_instance_valid(boss_health_bar) or not is_instance_valid(boss_health_label):
+        return
+    boss_health_bar.max_value = maximum
+    boss_health_bar.value = maxf(0.0, current)
+    boss_health_label.text = "MUTANT BOSS  %d / %d" % [ceili(maxf(0.0, current)), ceili(maximum)]
+    boss_health_bar.show()
+    boss_health_label.show()
+
+func hide_boss_health() -> void:
+    if is_instance_valid(boss_health_bar):
+        boss_health_bar.hide()
+    if is_instance_valid(boss_health_label):
+        boss_health_label.hide()
 
 func show_pickup(text: String) -> void:
     if is_instance_valid(pickup_label):
