@@ -511,3 +511,5 @@ func apply_damage(amount: float) -> void:
         _play_model_animation("Death")
         died.emit()
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    else:
+        _trigger_model_action("Hit")
