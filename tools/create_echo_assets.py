@@ -29,6 +29,25 @@ def mat(name, color, metallic=0.0, rough=0.8, emission=None):
     if emission:
         bs.inputs["Emission Color"].default_value = (*emission, 1)
         bs.inputs["Emission Strength"].default_value = 1.8
+    # Fine procedural surface breakup: pores, worn fabric grain and roughness variation.
+    nodes = m.node_tree.nodes
+    links = m.node_tree.links
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 34.0
+    noise.inputs["Detail"].default_value = 3.5
+    noise.inputs["Roughness"].default_value = 0.72
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.16
+    bump.inputs["Distance"].default_value = 0.018
+    links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], bs.inputs["Normal"])
+    rough = nodes.new("ShaderNodeMapRange")
+    rough.inputs["From Min"].default_value = 0.0
+    rough.inputs["From Max"].default_value = 1.0
+    rough.inputs["To Min"].default_value = max(0.18, rough)
+    rough.inputs["To Max"].default_value = min(1.0, rough + 0.12)
+    links.new(noise.outputs["Fac"], rough.inputs["Value"])
+    links.new(rough.outputs["Result"], bs.inputs["Roughness"])
     return m
 
 def make_armature():
@@ -137,10 +156,46 @@ def build_character(filename, label, palette, infected=False, boss=False):
                 piece(rig,"Boss shoulder growth",(x,0,1.43),(0.27,0.31,0.32),armor,"Spine")
     else:
         piece(rig,"Helmet",(0,0,1.86),(0.34,0.31,0.19),armor,"Head")
-        piece(rig,"Visor",(0,-0.145,1.68),(0.24,0.045,0.07),dark,"Head","cube")
+        piece(rig,"Helmet side rail L",(-0.29,-0.02,1.77),(0.055,0.20,0.22),metal,"Head","cube")
+        piece(rig,"Helmet side rail R",(0.29,-0.02,1.77),(0.055,0.20,0.22),metal,"Head","cube")
+        piece(rig,"Visor",(0,-0.255,1.68),(0.24,0.035,0.065),dark,"Head","cube")
         piece(rig,"Chest insignia",(0,-0.26,1.42),(0.12,0.035,0.12),metal,"Spine","cube")
         piece(rig,"Rifle receiver",(0.20,-0.30,1.10),(0.12,0.13,0.48),metal,"Forearm.R","cube")
         piece(rig,"Rifle barrel",(0.20,-0.30,1.36),(0.055,0.055,0.36),dark,"Forearm.R","cylinder")
+    # Facial anatomy and readable expressions; every detail is attached to the head bone.
+    eye_white = mat(label+" eye whites", (0.72,0.67,0.55), 0.0, 0.28)
+    iris = mat(label+" iris", (0.16,0.075,0.035) if not infected else (0.9,0.035,0.008), 0.0, 0.22, (0.5,0.012,0.002) if infected else None)
+    pupil = mat(label+" pupils", (0.008,0.006,0.004), 0.0, 0.18)
+    mouth = mat(label+" mouth", (0.055,0.012,0.012), 0.0, 0.95)
+    teeth = mat(label+" teeth", (0.72,0.62,0.43), 0.0, 0.42)
+    for side in (-1.0, 1.0):
+        piece(rig,"Ear", (side*0.275,-0.005,1.66),(0.075,0.11,0.15),skin,"Head")
+        if infected:
+            piece(rig,"Deep eye socket",(side*0.105,-0.226,1.72),(0.12,0.055,0.105),dark,"Head")
+            piece(rig,"Infected luminous eye",(side*0.105,-0.272,1.72),(0.052,0.025,0.043),glow,"Head")
+        else:
+            piece(rig,"Eye socket",(side*0.105,-0.238,1.70),(0.105,0.045,0.075),dark,"Head")
+            piece(rig,"Eye",(side*0.105,-0.268,1.70),(0.072,0.028,0.046),eye_white,"Head")
+            piece(rig,"Iris",(side*0.105,-0.291,1.70),(0.027,0.014,0.031),iris,"Head")
+            piece(rig,"Pupil",(side*0.105,-0.302,1.70),(0.012,0.008,0.019),pupil,"Head")
+            piece(rig,"Brow",(side*0.105,-0.265,1.765),(0.12,0.045,0.035),skin,"Head")
+    piece(rig,"Nose",(0,-0.278,1.625),(0.085,0.105,0.12),skin,"Head")
+    piece(rig,"Jaw",(0,-0.205,1.525),(0.22,0.12,0.12),skin,"Head")
+    piece(rig,"Mouth",(0,-0.278,1.555),(0.13,0.025,0.035),mouth,"Head")
+    if infected:
+        for tooth_x in (-0.055,-0.018,0.022,0.06):
+            piece(rig,"Broken infected tooth",(tooth_x,-0.296,1.545),(0.025,0.022,0.045),teeth,"Head")
+        for scar_x in (-0.19,0.18):
+            piece(rig,"Ragged facial wound",(scar_x,-0.238,1.60),(0.065,0.018,0.025),mouth,"Head")
+    else:
+        # Layered load-bearing kit, stitching, straps, buckles and utility pouches.
+        for side in (-1.0,1.0):
+            piece(rig,"Shoulder harness",(side*0.17,-0.255,1.38),(0.075,0.035,0.43),dark,"Spine","cube")
+            piece(rig,"Utility pouch",(side*0.22,-0.245,1.03),(0.16,0.10,0.19),dark,"Spine","cube")
+            piece(rig,"Pouch clasp",(side*0.22,-0.302,1.04),(0.055,0.018,0.035),metal,"Spine","cube")
+        piece(rig,"Chest radio",(0.18,-0.29,1.48),(0.13,0.075,0.17),dark,"Spine","cube")
+        piece(rig,"Radio antenna",(0.22,-0.30,1.60),(0.018,0.018,0.16),metal,"Spine","cylinder")
+        piece(rig,"Neck gaiter",(0,-0.02,1.53),(0.27,0.27,0.12),cloth,"Spine")
     # Articulated limbs, pads and boots.
     for side, sign in (("L",-1.0),("R",1.0)):
         x=sign*0.17
@@ -152,6 +207,10 @@ def build_character(filename, label, palette, infected=False, boss=False):
         piece(rig,"Shoulder pad "+side,(sign*0.36,0,1.53),(0.29,0.30,0.20),armor,"UpperArm."+side)
         piece(rig,"Forearm "+side,(sign*0.41,-0.05,1.10),(0.18,0.22,0.34),cloth,"Forearm."+side)
         piece(rig,"Glove "+side,(sign*0.40,-0.08,0.91),(0.18,0.20,0.16),dark,"Forearm."+side)
+        if not infected:
+            piece(rig,"Elbow reinforcement "+side,(sign*0.43,-0.13,1.17),(0.20,0.075,0.14),metal,"Forearm."+side,"cube")
+            piece(rig,"Boot toe cap "+side,(sign*0.19,-0.265,0.105),(0.19,0.045,0.075),metal,"Shin."+side,"cube")
+            piece(rig,"Knee stitching "+side,(sign*0.17,-0.181,0.56),(0.12,0.018,0.018),dark,"Shin."+side,"cube")
     animate(rig)
     bpy.context.scene.frame_start=1
     bpy.context.scene.frame_end=25
