@@ -403,6 +403,10 @@ func _spawn_zombie(is_boss: bool) -> void:
     var spawn_point := _find_open_spawn(22.0, 38.0)
     zombie.global_position = Vector3(spawn_point.x, 1.0, spawn_point.z)
     zombie.killed.connect(_on_zombie_killed)
+    if is_boss and is_instance_valid(hud):
+        hud.set_boss_health(zombie.health, zombie.max_health)
+        zombie.boss_health_changed.connect(hud.set_boss_health)
+        zombie.killed.connect(hud.hide_boss_health)
 
 func _find_open_spawn(min_distance: float, max_distance: float) -> Vector3:
     for attempt in range(48):
