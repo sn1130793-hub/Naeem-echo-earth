@@ -443,6 +443,10 @@ func _spawn_zombie(is_boss: bool) -> void:
     if is_boss and is_instance_valid(hud):
         hud.set_boss_health(zombie.health, zombie.max_health)
         zombie.boss_health_changed.connect(hud.set_boss_health)
+        zombie.boss_enraged.connect(func():
+            if is_instance_valid(hud):
+                hud.show_combat_feedback("MUTANT ENRAGED — STAY ALERT")
+        )
         zombie.killed.connect(hud.hide_boss_health)
 
 func _find_open_spawn(min_distance: float, max_distance: float) -> Vector3:
