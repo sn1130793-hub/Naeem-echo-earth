@@ -252,13 +252,32 @@ func _separation_force() -> Vector3:
             force += away.normalized() * (1.0 - distance / separation_radius)
     return force
 
+func _spawn_damage_number(amount: float, hit_position: Vector3, is_headshot: bool) -> void:
+    if hit_position == Vector3.ZERO:
+        return
+    var number := Label3D.new()
+    number.text = "%d%s" % [roundi(amount), "  HEADSHOT" if is_headshot else ""]
+    number.font_size = 42 if is_headshot else 32
+    number.pixel_size = 0.008
+    number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    number.no_depth_test = true
+    number.outline_size = 9
+    number.outline_modulate = Color(0.025, 0.018, 0.012, 0.95)
+    number.modulate = Color(1.0, 0.78, 0.22) if is_headshot else Color(1.0, 0.96, 0.88)
+    add_child(number)
+    number.global_position = hit_position + Vector3(0.0, 0.18, 0.0)
+    var tween := create_tween().set_parallel(true)
+    tween.tween_property(number, "global_position", number.global_position + Vector3(0.0, 0.95, 0.0), 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.tween_property(number, "modulate:a", 0.0, 0.72).set_delay(0.18)
+    tween.chain().tween_callback(number.queue_free)
+
 func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
     if amount <= 0.0:
         return
     # Reward accurate upper-body/head shots without changing the base weapon balance.
-    var final_damage := amount
-    if hit_position != Vector3.ZERO and hit_position.y - global_position.y >= 0.82:
-        final_damage *= 2.25
+    var is_headshot := hit_position != Vector3.ZERO and hit_position.y - global_position.y >= 0.82
+    var final_damage := amount * (2.25 if is_headshot else 1.0)
+    _spawn_damage_number(final_damage, hit_position, is_headshot)
     health -= final_damage
     if is_boss:
         boss_health_changed.emit(maxf(0.0, health), max_health)
