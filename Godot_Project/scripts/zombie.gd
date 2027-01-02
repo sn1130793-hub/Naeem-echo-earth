@@ -24,6 +24,8 @@ var right_arm: MeshInstance3D
 var left_leg: MeshInstance3D
 var right_leg: MeshInstance3D
 var hit_flash := 0.0
+var model_action_timer := 0.0
+var model_action_name := ''
 var base_material: StandardMaterial3D
 var body_material: StandardMaterial3D
 var flash_material: StandardMaterial3D
@@ -105,8 +107,14 @@ func _add_capsule(node_name: String, radius: float, height: float, at: Vector3, 
 
 func _process(delta: float) -> void:
     anim_time += delta
+    if model_action_timer > 0.0:
+        model_action_timer = maxf(0.0, model_action_timer - delta)
+        if model_action_timer <= 0.0:
+            model_action_name = ""
     if is_instance_valid(imported_model_animation):
-        var desired_animation := "Run" if Vector2(velocity.x, velocity.z).length() > 0.12 else "Idle"
+        var desired_animation := model_action_name
+        if desired_animation.is_empty():
+            desired_animation = "Run" if Vector2(velocity.x, velocity.z).length() > 0.12 else "Idle"
         _play_model_animation(desired_animation)
     hit_flash = maxf(0.0, hit_flash - delta)
     if is_instance_valid(body_visual):
@@ -173,6 +181,8 @@ func _physics_process(delta: float) -> void:
         if attack_timer <= 0.0 and target.has_method("apply_damage"):
             target.apply_damage(attack_damage)
             attack_timer = attack_cooldown
+            model_action_name = "Attack"
+            model_action_timer = 0.58
 
     if global_position.distance_to(last_position) < 0.035 and distance > attack_range + 0.5:
         stuck_timer += delta
@@ -243,6 +253,9 @@ func take_damage(amount: float, hit_position: Vector3 = Vector3.ZERO) -> void:
     if is_boss:
         boss_health_changed.emit(maxf(0.0, health), max_health)
     hit_flash = 0.12
+    if is_instance_valid(imported_model_animation):
+        model_action_name = "Hit"
+        model_action_timer = 0.32
     if health <= 0.0:
         killed.emit()
         queue_free()
