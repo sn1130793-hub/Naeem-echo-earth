@@ -343,17 +343,21 @@ func _create_touch_controls(root: Control) -> void:
     _add_action_button("RELOAD", "reload", Vector2(-220, -75), Vector2(100, 60), true)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2, right_side := false) -> void:
+    var viewport_size := get_viewport().get_visible_rect().size
+    var ui_scale := clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.72, 1.0)
     var button := Button.new()
     button.text = caption
-    button.size = button_size
-    button.add_theme_font_size_override("font_size", 18)
+    button.size = button_size * ui_scale
+    button.custom_minimum_size = Vector2(52, 48)
+    button.focus_mode = Control.FOCUS_NONE
+    button.add_theme_font_size_override("font_size", maxi(14, roundi(18.0 * ui_scale)))
     button.modulate = Color(1, 1, 1, 0.82)
     if right_side:
         button.anchor_left = 1.0
         button.anchor_right = 1.0
     button.anchor_top = 1.0
     button.anchor_bottom = 1.0
-    button.position = offset
+    button.position = offset * ui_scale
     controls.add_child(button)
     button.button_down.connect(func(): Input.action_press(action))
     button.button_up.connect(func(): Input.action_release(action))
