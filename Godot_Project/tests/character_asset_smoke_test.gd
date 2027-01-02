@@ -150,7 +150,7 @@ func _check_boss_objective_selection(failures: Array[String]) -> void:
     if main_script == null:
         failures.append("main.gd: could not load for boss objective test")
         return
-    var controller := main_script.new()
+    var controller: Node = main_script.new()
     var walker := ObjectiveTestHostile.new()
     var boss := ObjectiveTestHostile.new()
     boss.is_boss = true
