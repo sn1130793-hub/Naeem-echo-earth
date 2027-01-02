@@ -41,6 +41,10 @@ var muzzle_light: OmniLight3D
 var animation_phase := 0.0
 var move_blend := 0.0
 var imported_model_animation: AnimationPlayer
+var camera_home_position := Vector3.ZERO
+var camera_home_fov := 75.0
+var camera_bob_time := 0.0
+var camera_kick := 0.0
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
@@ -56,6 +60,8 @@ func _ready() -> void:
     add_to_group("player")
     _setup_inputs()
     _build_survivor_visual()
+    camera_home_position = camera_pivot.position
+    camera_home_fov = camera.fov
     ammo_changed.emit(magazine, reserve_ammo)
     health_changed.emit(health)
     stamina_changed.emit(stamina, max_stamina)
@@ -263,6 +269,7 @@ func _play_model_animation(requested: String) -> void:
 func _process(delta: float) -> void:
     if is_dead:
         return
+    _update_cinematic_motion(delta)
     if is_instance_valid(imported_model_animation):
         var model_speed := Vector2(velocity.x, velocity.z).length()
         var desired_animation := "Reload" if is_reloading else "Idle"
@@ -284,6 +291,19 @@ func _process(delta: float) -> void:
         left_arm_pivot.rotation.x = -stride * 0.42
     if is_instance_valid(arm_pivot):
         arm_pivot.rotation.x = -0.12 + counter_stride * 0.12
+
+func _update_cinematic_motion(delta: float) -> void:
+    var planar_speed := Vector2(velocity.x, velocity.z).length()
+    var moving := planar_speed > 0.18 and is_on_floor()
+    var sprinting := Input.is_action_pressed("sprint") and moving and stamina > 0.0
+    var target_fov := camera_home_fov + (5.5 if sprinting else 0.0)
+    camera.fov = lerpf(camera.fov, target_fov, clampf(delta * 5.0, 0.0, 1.0))
+    camera_bob_time += delta * (13.0 if sprinting else 9.0)
+    var bob_strength := (0.052 if sprinting else 0.028) if moving else 0.0
+    var bob := sin(camera_bob_time) * bob_strength
+    camera_pivot.position.y = lerpf(camera_pivot.position.y, camera_home_position.y + bob, clampf(delta * 10.0, 0.0, 1.0))
+    camera_kick = move_toward(camera_kick, 0.0, delta * 2.8)
+    camera.rotation.x = lerpf(camera.rotation.x, camera_kick, clampf(delta * 16.0, 0.0, 1.0))
 
 # Shared procedural mesh helpers used by the five survivor profiles.
 func _material(color: Color, roughness: float, metallic := 0.0) -> StandardMaterial3D:
@@ -369,6 +389,7 @@ func shoot() -> void:
     fire_timer = fire_rate
     magazine -= 1
     muzzle_flash_time = 0.055
+    camera_kick = -0.045
     if is_instance_valid(arm_pivot):
         arm_pivot.rotation.x = -0.045
     ammo_changed.emit(magazine, reserve_ammo)
