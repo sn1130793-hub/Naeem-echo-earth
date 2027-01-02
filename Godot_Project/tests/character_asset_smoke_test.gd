@@ -38,6 +38,7 @@ func _run_checks() -> void:
                 if not found:
                     failures.append("%s: missing or empty %s animation (found: %s)" % [scene_path, required, ", ".join(names)])
         instance.free()
+    _check_selected_hero_gameplay_models(failures)
     if failures.is_empty():
         print("ECHO EARTH character animation smoke test passed: 7 models x 7 clips.")
         quit(0)
@@ -54,3 +55,26 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
         if found != null:
             return found
     return null
+
+func _check_selected_hero_gameplay_models(failures: Array[String]) -> void:
+    # Verify the actual player scene loads the selected rigged GLB, not just that
+    # the files contain animation clips. This catches regressions where the game
+    # silently falls back to the procedural capsule survivor.
+    var player_scene := load("res://scenes/player.tscn") as PackedScene
+    if player_scene == null:
+        failures.append("player.tscn: could not load for hero integration test")
+        return
+    for hero_id in ["rookie", "medic", "scout", "vanguard", "engineer"]:
+        var player := player_scene.instantiate()
+        player.set("hero_id", hero_id)
+        root.add_child(player)
+        var model := player.get_node_or_null("AnimatedSurvivor")
+        if model == null:
+            failures.append("%s: selected hero did not load its imported GLB into gameplay" % hero_id)
+        else:
+            var animation_player := _find_animation_player(model)
+            if animation_player == null:
+                failures.append("%s: gameplay GLB has no AnimationPlayer" % hero_id)
+            elif animation_player.current_animation.to_lower().find("idle") == -1:
+                failures.append("%s: gameplay GLB did not start its Idle animation (current: %s)" % [hero_id, animation_player.current_animation])
+        player.queue_free()
