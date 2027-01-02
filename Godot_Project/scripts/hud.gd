@@ -191,9 +191,11 @@ func set_status(health: float, wave: int, kills: int, zombies_remaining: int = 0
 func set_boss_health(current: float, maximum: float) -> void:
     if not is_instance_valid(boss_health_bar) or not is_instance_valid(boss_health_label):
         return
-    boss_health_bar.max_value = maximum
-    boss_health_bar.value = maxf(0.0, current)
-    boss_health_label.text = "MUTANT BOSS  %d / %d" % [ceili(maxf(0.0, current)), ceili(maximum)]
+    var safe_maximum := maxf(1.0, maximum)
+    var safe_current := clampf(current, 0.0, safe_maximum)
+    boss_health_bar.max_value = safe_maximum
+    boss_health_bar.value = safe_current
+    boss_health_label.text = "MUTANT BOSS  %d / %d" % [ceili(safe_current), ceili(safe_maximum)]
     boss_health_bar.show()
     boss_health_label.show()
 
