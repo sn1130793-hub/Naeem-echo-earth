@@ -111,6 +111,7 @@ func _ready() -> void:
         var hero: Dictionary = HEROES[i]
         var button := Button.new()
         button.custom_minimum_size = Vector2(300, 58)
+        button.toggle_mode = true
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         button.text = "%s\n%s" % [hero.name, hero.role]
         button.add_theme_font_size_override("font_size", 16)
@@ -123,7 +124,7 @@ func _ready() -> void:
     launch.custom_minimum_size = Vector2(300, 54)
     launch.add_theme_font_size_override("font_size", 19)
     launch.add_theme_color_override("font_color", Color(0.7, 1.0, 0.78))
-    launch.pressed.connect(_choose_hero.bind(String(HEROES[selected_index].id)))
+    launch.pressed.connect(_deploy_selected)
     choices.add_child(launch)
 
     _select_hero(0)
@@ -226,6 +227,9 @@ func _play_idle_preview() -> void:
         if normalized == "idle" or normalized.ends_with("/idle") or normalized.ends_with("_idle"):
             preview_animation.play(animation_name)
             return
+
+func _deploy_selected() -> void:
+    _choose_hero(String(HEROES[selected_index].id))
 
 func _choose_hero(hero_id: String) -> void:
     hero_selected.emit(hero_id)
