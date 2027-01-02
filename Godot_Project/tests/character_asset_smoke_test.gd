@@ -39,8 +39,9 @@ func _run_checks() -> void:
                     failures.append("%s: missing or empty %s animation (found: %s)" % [scene_path, required, ", ".join(names)])
         instance.free()
     _check_selected_hero_gameplay_models(failures)
+    _check_zombie_gameplay_models(failures)
     if failures.is_empty():
-        print("ECHO EARTH character animation smoke test passed: 7 models x 7 clips.")
+        print("ECHO EARTH character animation smoke test passed: 7 models x 7 clips; 5 heroes + zombie + boss gameplay integration.")
         quit(0)
         return
     for failure in failures:
@@ -78,3 +79,31 @@ func _check_selected_hero_gameplay_models(failures: Array[String]) -> void:
             elif animation_player.current_animation.to_lower().find("idle") == -1:
                 failures.append("%s: gameplay GLB did not start its Idle animation (current: %s)" % [hero_id, animation_player.current_animation])
         player.queue_free()
+
+
+func _check_zombie_gameplay_models(failures: Array[String]) -> void:
+    # Check the actual enemy scene selects the correct imported model and starts
+    # its locomotion clip, rather than silently rendering the capsule fallback.
+    var zombie_scene := load("res://scenes/zombie.tscn") as PackedScene
+    if zombie_scene == null:
+        failures.append("zombie.tscn: could not load for enemy model integration test")
+        return
+    for enemy_case in [
+        {"label": "zombie", "is_boss": false, "expected_path": "res://assets/characters/zombie_walker.glb"},
+        {"label": "boss", "is_boss": true, "expected_path": "res://assets/characters/boss_brute.glb"},
+    ]:
+        var enemy := zombie_scene.instantiate()
+        enemy.set("is_boss", enemy_case.is_boss)
+        root.add_child(enemy)
+        var model := enemy.get_node_or_null("AnimatedInfected")
+        if model == null:
+            failures.append("%s: imported enemy GLB did not load into gameplay" % enemy_case.label)
+        else:
+            if model.scene_file_path != enemy_case.expected_path:
+                failures.append("%s: wrong gameplay model selected (%s)" % [enemy_case.label, model.scene_file_path])
+            var animation_player := _find_animation_player(model)
+            if animation_player == null:
+                failures.append("%s: gameplay GLB has no AnimationPlayer" % enemy_case.label)
+            elif animation_player.current_animation.to_lower().find("run") == -1:
+                failures.append("%s: gameplay GLB did not start its Run animation (current: %s)" % [enemy_case.label, animation_player.current_animation])
+        enemy.queue_free()
