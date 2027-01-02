@@ -53,9 +53,8 @@ func _build_zombie_visual() -> void:
             model.name = "AnimatedInfected"
             add_child(model)
             ($Body as MeshInstance3D).visible = false
-            imported_model_animation = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-            if is_instance_valid(imported_model_animation) and imported_model_animation.has_animation("Run"):
-                imported_model_animation.play("Run")
+            imported_model_animation = _find_model_animation_player(model)
+            _play_model_animation("Run")
             return
     base_material = StandardMaterial3D.new()
     base_material.albedo_color = Color(0.24, 0.34, 0.23) if not is_boss else Color(0.34, 0.075, 0.045)
@@ -108,8 +107,7 @@ func _process(delta: float) -> void:
     anim_time += delta
     if is_instance_valid(imported_model_animation):
         var desired_animation := "Run" if Vector2(velocity.x, velocity.z).length() > 0.12 else "Idle"
-        if imported_model_animation.has_animation(desired_animation) and imported_model_animation.current_animation != desired_animation:
-            imported_model_animation.play(desired_animation)
+        _play_model_animation(desired_animation)
     hit_flash = maxf(0.0, hit_flash - delta)
     if is_instance_valid(body_visual):
         body_visual.position.y = sin(anim_time * 7.0) * 0.025
@@ -123,6 +121,25 @@ func _process(delta: float) -> void:
     if is_instance_valid(left_leg) and is_instance_valid(right_leg):
         left_leg.rotation.x = gait
         right_leg.rotation.x = -gait
+
+func _find_model_animation_player(root: Node) -> AnimationPlayer:
+    if root is AnimationPlayer:
+        return root as AnimationPlayer
+    for child in root.get_children():
+        var found := _find_model_animation_player(child)
+        if is_instance_valid(found):
+            return found
+    return null
+
+func _play_model_animation(requested: String) -> void:
+    if not is_instance_valid(imported_model_animation):
+        return
+    for animation_name in imported_model_animation.get_animation_list():
+        var normalized := animation_name.to_lower()
+        if normalized == requested.to_lower() or normalized.ends_with("/" + requested.to_lower()) or normalized.ends_with("_" + requested.to_lower()):
+            if imported_model_animation.current_animation != animation_name:
+                imported_model_animation.play(animation_name, 0.18)
+            return
 
 func _physics_process(delta: float) -> void:
     attack_timer = maxf(0.0, attack_timer - delta)
