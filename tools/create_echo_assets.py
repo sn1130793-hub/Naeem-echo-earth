@@ -108,9 +108,6 @@ def animate(rig):
             spine.rotation_mode = "XYZ"
             spine.rotation_euler.y = phase * torso_sway
             spine.keyframe_insert(data_path="rotation_euler", frame=frame, group="Spine")
-        for fc in action.fcurves:
-            for key in fc.keyframe_points:
-                key.interpolation = "LINEAR"
         action.use_fake_user = True
     rig.animation_data.action = bpy.data.actions.get("Idle")
 
